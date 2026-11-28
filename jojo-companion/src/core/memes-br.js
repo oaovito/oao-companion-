@@ -310,8 +310,9 @@ const GESTOS = {
   apontar: () => ({ legFR: k([[0, 0], [0.2, 80, 'step'], [0.8, 80], [1, 0]]), elbowR: k([[0, 0], [0.2, 10, 'step'], [1, 0]]), browAngry: k([[0, 0], [0.2, 1, 'step'], [0.85, 1], [1, 0]]), legBR: batidas(0.25, 0.75, 6, 14, 0), jaw: batidas(0.22, 0.8, 8, 1, 0.3, 0.4) }),
   // Ergue o objeto num brinde e gira o pulso.
   brinde: () => ({ legFR: k([[0, 0], [0.2, 110], [0.8, 110], [1, 0]]), elbowR: batidas(0.2, 0.8, 4, 40, 70), headRot: k([[0, 0], [0.2, -6], [0.8, -6], [1, 0]]), happyEyes: k([[0, 0], [0.2, 1, 'step'], [0.85, 1], [1, 0, 'step']]) }),
-  // Pula num pé só (Saci) e gira.
-  pulo: () => ({ rootY: batidas(0.18, 0.82, 8, -26, 0), legBL: k([[0, 0], [0.15, 70, 'step'], [0.85, 70], [1, 0, 'step']]), rootRot: batidas(0.18, 0.82, 4, -8, 8) }),
+  // Pula num pé só (Saci) e gira: a perna de fora encolhe no ar e volta no chão (a perna do rig é
+  // curta; segurar 70° deixava o pé deitado de lado embaixo da roupa, bug de 28/11/2026).
+  pulo: () => ({ rootY: batidas(0.18, 0.82, 8, -26, 0), legBL: batidas(0.18, 0.82, 8, 24, 6), rootRot: batidas(0.18, 0.82, 4, -8, 8) }),
   // Samba: quadril e braços pra cima.
   samba: () => ({ rootX: batidas(0.15, 0.85, 14, -6, 6), rootRot: batidas(0.15, 0.85, 14, 5, -5), legFL: k([[0, 0], [0.15, 150], [0.85, 150], [1, 0]]), legFR: k([[0, 0], [0.15, 150], [0.85, 150], [1, 0]]), legBL: batidas(0.15, 0.85, 14, 12, -4), legBR: batidas(0.15, 0.85, 14, -4, 12), happyEyes: k([[0, 0], [0.15, 1, 'step'], [0.9, 1], [1, 0, 'step']]) }),
   // Grito com a boca escancarada e o corpo tremendo (Zé Pequeno, Canarinho Pistola).

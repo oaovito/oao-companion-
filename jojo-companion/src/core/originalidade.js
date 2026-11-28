@@ -73,7 +73,9 @@ export const BATIDAS = Object.freeze({
 export const BATIDA_IDS = Object.freeze(Object.keys(BATIDAS));
 
 // Limites de canais de rosto (a soma nunca sai do que o desenho aceita).
-const LIMITES = { jaw: [0, 1.15], eyeOpen: [0, 1.2], happyEyes: [0, 1], browAngry: [0, 1], pupilX: [-1, 1], squashX: [-1, 1.4], squashY: [0.7, 1.3] };
+// Giro máximo das pernas (a perna do rig é curta: além disso o pé deita de lado embaixo da roupa).
+export const PERNA_MAX = 32;
+const LIMITES = { legBL: [-PERNA_MAX, PERNA_MAX], legBR: [-PERNA_MAX, PERNA_MAX], jaw: [0, 1.15], eyeOpen: [0, 1.2], happyEyes: [0, 1], browAngry: [0, 1], pupilX: [-1, 1], squashX: [-1, 1.4], squashY: [0.7, 1.3] };
 
 // ------------------------------------------------------------------ humor (clima) de cada animação
 

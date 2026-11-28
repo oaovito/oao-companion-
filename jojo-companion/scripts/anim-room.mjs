@@ -9,10 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { expandCatalog } from '../src/core/catalog/recipes.js';
-import { fullCatalog } from '../src/core/catalog/load.js';
-import { gerarVisuais, visuaisComAnimacao } from '../src/core/visual-nivel.js';
-import { comAnimacoesMemes } from '../src/core/memes-br.js';
+import { montarAnimacoes } from '../src/core/conjunto-animacoes.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false });
@@ -21,8 +18,8 @@ app.whenReady().then(async () => {
   const rig = fs.readFileSync(path.join(ROOT, 'assets/character/jojo.rig.json'), 'utf8');
   const prog = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/catalog/progressao.json'), 'utf8'));
   // Memes BR: animações próprias geradas dos dados do visual (memes-br.js).
-  const memes = visuaisComAnimacao(prog);
-  const anim = JSON.stringify(comAnimacoesMemes(expandCatalog(JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/animations/jojo.animations.json'), 'utf8')), fullCatalog((rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')))), memes));
+  // O conjunto que o app toca: memes/shows, originalidade (coreografias) e limite das pernas.
+  const anim = JSON.stringify(montarAnimacoes((rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'))));
   const foods = fs.readFileSync(path.join(ROOT, 'assets/catalog/foods.json'), 'utf8');
   const niveis = JSON.stringify({ referencias: prog.referencias, extras: prog.extras });
   const res = await win.webContents.executeJavaScript(`window.measure(${rig}, ${anim}, ${foods}, ${niveis})`);

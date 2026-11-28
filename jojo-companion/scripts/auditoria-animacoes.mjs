@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { expandCatalog } from '../src/core/catalog/recipes.js';
 import { fullCatalog } from '../src/core/catalog/load.js';
+import { montarAnimacoes } from '../src/core/conjunto-animacoes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(process.env.JOJO_ANIMATION_REPORT_DIR || path.join(ROOT, 'docs'));
@@ -61,7 +61,8 @@ app.whenReady().then(async () => {
   while (!(await win.webContents.executeJavaScript('!!window.ready'))) await new Promise((r) => setTimeout(r, 50));
   const rig = rj('assets/character/jojo.rig.json');
   const catalog = fullCatalog(rj);
-  const anims = expandCatalog(rj('assets/animations/jojo.animations.json'), catalog);
+  // O conjunto que o app toca (memes, originalidade, limite das pernas).
+  const anims = montarAnimacoes(rj, { catalogo: catalog });
   const room = rj('assets/animations/jojo.room.json').anims;
   const nomes = Object.keys(anims.animations);
   const res = {};

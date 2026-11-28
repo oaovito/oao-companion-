@@ -30,3 +30,12 @@ palavras na tela (sem copiar as referências) e mostrar todo desbloqueio com ani
 - Ligado em nível/título/acessório/minijogo/conquista (`_announceProgress`), visuais (`_avisarVisuais`), relógio
   (`companion-timers.js`), loja, conquistas de anime e RPG (`rpg-service.js`).
 - Teste: `test/unit/desbloqueio.test.js`, `test/unit/originalidade.test.js`.
+
+## Limite das pernas e espaço da janela (0.48.4)
+- `PERNA_MAX` (32°) em `originalidade.js`: as coreografias e `limitarPernas` (`conjunto-animacoes.js`) seguram
+  legBL/legBR nas animações geradas; as feitas à mão (quedas, deitado) ficam como estão. Teste em `pernas.test.js`.
+- `scripts/anim-room*.mjs` e `scripts/auditoria-animacoes.mjs` medem o conjunto de `montarAnimacoes` (o que o app
+  toca). Ao mudar coreografias, medir de novo o espaço (`jojo.room.json`).
+- 28/11/2026: 558 animações passavam do espaço medido (as coreografias foram medidas depois de criadas). A medição
+  nova foi feita com `scripts/icon-page/room.html` no Chromium, juntando pelo máximo de cada lado (nada diminuiu);
+  a medição no Windows (`measure_assets` do workflow) refaz o arquivo inteiro quando rodar.

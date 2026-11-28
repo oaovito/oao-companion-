@@ -109,3 +109,33 @@ test('auditoria das 1.340+ animações: nenhuma roupa na zona das pernas fica pa
   }
   assert.deepEqual(ruins, []);
 });
+
+// 28/11/2026 ("a perna continua bugada"): no show do Saci a perna ficava a 70° por 2 s e o pé deitava
+// de lado embaixo do macacão. A perna do rig é curta: nas geradas ela nunca passa de PERNA_MAX.
+test('pernas: nenhuma animação gerada gira a perna além do limite nem fica torta parada', async () => {
+  const { PERNA_MAX } = await import('../../src/core/originalidade.js');
+  const anims = montarAnimacoes((rel) => loadJSON(rel));
+  const mao = new Set(Object.keys(loadJSON('assets/animations/jojo.animations.json').animations));
+  const ruins = [];
+  for (const [nome, a] of Object.entries(anims.animations)) {
+    if (mao.has(nome.split('~')[0])) continue;
+    for (const ch of ['legBL', 'legBR']) for (const k of a.tracks?.[ch] || []) if (Math.abs(k[1]) > PERNA_MAX + 1e-9) ruins.push(`${nome}.${ch}=${k[1]}`);
+  }
+  assert.deepEqual(ruins.slice(0, 10), []);
+  // O pulo do Saci (visual_nv003) não segura mais a perna torta.
+  const a = new Animator(anims, { rng: () => 0.5 });
+  a.play('visual_nv003', 0, { restart: true, variant: 'visual_nv003' });
+  const dur = anims.animations.visual_nv003.duration;
+  let seguido = 0, pior = 0;
+  for (let t = 0; t <= dur; t += 50) { const v = Math.abs(a.sample(t).pose.legBL || 0); seguido = v > 28 ? seguido + 50 : 0; pior = Math.max(pior, seguido); }
+  assert.ok(pior <= 400, `perna torta parada por ${pior} ms`);
+});
+
+test('pernas: as medições de espaço e a auditoria usam o mesmo conjunto que o app toca', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['anim-room.mjs', 'anim-room-anime.mjs', 'anim-room-loja.mjs', 'anim-room-monster.mjs', 'auditoria-animacoes.mjs']) {
+    const s = fs.readFileSync(new URL(`../../scripts/${f}`, import.meta.url), 'utf8');
+    assert.match(s, /montarAnimacoes\(/, f);
+    assert.doesNotMatch(s, /expandCatalog\(/, f);
+  }
+});

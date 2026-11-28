@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 0.48.4 — 2026-11-28
+
+### Correções
+- Perna do JoJo: em 88 animações (shows de visuais, jogos, memes e algumas do catálogo) a perna girava
+  demais (até 80°) ou ficava torta parada por segundos, e o pé aparecia deitado de lado embaixo da roupa.
+  O pulo do Saci foi refeito (a perna encolhe e volta no ritmo dos pulos) e nenhuma animação gerada passa
+  mais de 32° de giro na perna. Ficam de fora só as quedas feitas à mão, em que ele está deitado.
+- JoJo cortado na borda da janela: as coreografias novas da 0.48.3 mexem mais o corpo do que o espaço
+  medido de cada animação. O espaço de todas as animações foi medido de novo com o movimento que o app toca
+  de verdade, e as ferramentas de medição passaram a usar esse mesmo conjunto.
+
+### Como testar
+- Vestir o visual dos Fones do Baby Shark (nível 3) e ver o show: as duas pernas ficam no macacão, sem pé
+  deitado de lado.
+- Ver animações com pulo ou passos largos perto da borda da tela: o JoJo não aparece cortado.
+
 ## 0.48.3 — 2026-11-27
 
 ### Correções

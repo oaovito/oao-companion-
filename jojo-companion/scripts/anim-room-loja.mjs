@@ -8,8 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { expandCatalog } from '../src/core/catalog/recipes.js';
-import { fullCatalog } from '../src/core/catalog/load.js';
+import { montarAnimacoes } from '../src/core/conjunto-animacoes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -26,7 +25,8 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const page = await browser.newPage();
 await page.goto(`http://127.0.0.1:${srv.address().port}/scripts/icon-page/room.html`);
 await page.waitForFunction(() => window.ready);
-const anim = expandCatalog(read('assets/animations/jojo.animations.json'), fullCatalog(read));
+// O conjunto que o app toca (com originalidade e limite das pernas).
+const anim = montarAnimacoes(read);
 const res = await page.evaluate(([r, a]) => window.measure(r, a, { foods: [] }, null, { so: '^cat_lj' }), [read('assets/character/jojo.rig.json'), anim]);
 await browser.close(); srv.close();
 
