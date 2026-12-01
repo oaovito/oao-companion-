@@ -3,14 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeEnv, loadJSON } from './helpers.js';
+import { makeEnv, loadJSON, chatAdv } from './helpers.js';
 import { SABORES, IDS_MONSTER, FAVORITO, svgLata, itensMonster, rigComMonster, registrarFavorito, RECOMPENSA, ANIM_FAVORITO_ID } from '../../src/core/monster.js';
 import { Needs, emptyNeeds } from '../../src/core/needs.js';
 import { BEBIDAS, comer, vidaVazia } from '../../src/core/rpg/vida.js';
 import { expandCatalog } from '../../src/core/catalog/recipes.js';
 import { fullCatalog } from '../../src/core/catalog/load.js';
 import { Animator } from '../../src/renderer/shared/animator.js';
-import { createNeedsService } from '../../src/main/needs-service.js';
+import { createNeedsService, comidaDoTexto } from '../../src/main/needs-service.js';
 
 const foods = loadJSON('assets/catalog/foods.json').foods;
 const balance = loadJSON('assets/catalog/needs-balance.json');
@@ -101,7 +101,8 @@ test('necessidades: segredo grava, XP vai pela fila e JOJOcoins esperam a cartei
   let saved = null;
   const n = new Needs({ state: emptyNeeds(), balance, foods, save: (s) => { saved = s; }, award: (r) => { awarded.push(r); return { amount: r.amount }; }, now: () => Date.UTC(2026, 10, 26, 15), sempreCabe: (id) => id === FAVORITO });
   n.st.hunger = 99;
-  assert.equal(n.feed('monsterOriginal').fed, false, 'cheio: os outros esperam');
+  assert.equal(n.feed('sushi').fed, false, 'cheio: comida espera');
+  assert.equal(n.feed('monsterOriginal').fed, true, 'bebida sempre cabe (hidratar de barriga cheia)');
   assert.equal(n.feed(FAVORITO).fed, true, 'o favorito sempre cabe');
   n.segredo('monsterFavorito', registrarFavorito);
   assert.ok(awarded.some((r) => r.id === 'needs:monster:favorito:descoberta' && r.source === 'segredo'));
@@ -142,4 +143,45 @@ test('serviço: dar o branco toca o Êxtase, fala e credita JOJOcoins; os outros
   e.companion.say = (texto, ...resto) => { ditos.push(texto); return say0(texto, ...resto); };
   for (let i = 0; i < 60; i++) e.clock.advance(100);
   assert.ok(ditos.some((x) => /BRANCO/.test(x)), `fala do favorito: ${ditos.join(' | ')}`);
+});
+
+// Relato de 29/11/2026: ela deu o Monster branco e a animação não apareceu.
+function servicoMonster(t) {
+  const e = makeEnv({ settings: { iaAtivo: false, webSearch: false, speechFrequency: 'off', ambienteFrequencia: 'desligado' } });
+  t.after(() => { e.companion.stop(); e.store.flush(); e.personality.flush(); fs.rmSync(e.dir, { recursive: true, force: true }); });
+  e.companion.start(); e.clock.advance(2000);
+  e.companion.loja = { st: { ativos: { decor: {} } }, creditar: (x) => ({ ok: true, creditado: x.valor }) };
+  const service = createNeedsService({ userData: e.dir, companion: e.companion, store: e.store, foods, balance,
+    ipcMain: { handle() {}, removeHandler() {} }, fromApp: () => true, fromOverlay: () => false, notify: () => {}, log: () => {} });
+  return { e, service };
+}
+const tocandoFavorito = (e) => new RegExp(`^cat_${ANIM_FAVORITO_ID}(~\\w+)?$`).test(e.companion.behavior.anim || '');
+
+test('monster: se agora não dá (desviando do cursor), o Êxtase fica guardado e toca quando der', (t) => {
+  const { e, service } = servicoMonster(t);
+  e.companion.avoid.state = 'fleeing';
+  service.model.st.hunger = 100; // de barriga cheia o branco ainda cabe
+  const r = service.feed(FAVORITO);
+  assert.equal(r.fed, true);
+  assert.equal(tocandoFavorito(e), false);
+  e.companion.avoid.state = 'idle';
+  for (let i = 0; i < 30 && !tocandoFavorito(e); i++) e.clock.advance(500);
+  assert.ok(tocandoFavorito(e), `guardado e tocado depois: ${e.companion.behavior.anim}`);
+});
+
+test('monster: dar o branco pela conversa responde com a fala e toca o Êxtase', async (t) => {
+  const { e, service } = servicoMonster(t);
+  service.model.st.hunger = 60;
+  const r = await chatAdv(e, 'toma um monster branco');
+  assert.equal(r.intent, 'cuidados');
+  assert.match(r.text, /BRANCO|branco|Branco/);
+  for (let i = 0; i < 20 && !tocandoFavorito(e); i++) e.clock.advance(300);
+  assert.ok(tocandoFavorito(e), `animação do favorito: ${e.companion.behavior.anim}`);
+  assert.equal(service.model.st.foods[FAVORITO], 1);
+});
+
+test('conversa: dar comida/bebida do cardápio pelo nome, sem pegar frase que não é isso', () => {
+  const casos = { 'toma um monster branco': FAVORITO, 'jojo, toma um Monster Ultra': FAVORITO, 'bebe água': 'agua', 'toma uma água de coco': 'aguaCoco', 'te trouxe um café': 'cafe', 'toma um monster ultra violet': 'monsterUltraViolet', 'quer um sushi?': 'sushi' };
+  for (const [t, id] of Object.entries(casos)) assert.equal(comidaDoTexto(t, foods)?.id, id, t);
+  for (const t of ['toma vergonha na cara', 'vai tomar no cu', 'e se eu comer um docinho?', 'eu bebi água', 'come uma banana e um sushi e um bolo e um pudim']) assert.equal(comidaDoTexto(t, foods), null, t);
 });

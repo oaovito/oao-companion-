@@ -140,3 +140,14 @@ alertas padrão, fuso, detecção, exportar **.ics** (salva onde ela escolher; n
   só em folhas de prévia (`node scripts/preview-anime.mjs`).
 - Limitações: fonte sem horário de dublagem e sem confirmação BR; calendarioanimes.com sem API permitida;
   bônus acima do teto se perdem; pacote composto sem tags é provisório.
+
+## Correções de 01/12/2026 (relatos da Emanuele)
+
+- "Qual deles?": a resposta vale por 30 min e aceita "4", "o 4", "quero o 4", "opção 4", "a quarta"
+  (`escolhaDaResposta`); número fora da lista pergunta de novo. `/anime <frase>` passa por `intencaoAnime`
+  antes de virar busca ("/anime terminei X"). "quando sai X?"/"quanto ganho" usam a opção escolhida sem buscar de novo.
+- Marcar em lote: `AcompanhamentoAnime.registrarLote({ anime, de, ate })` (frases "já assisti X todo",
+  "marca X como assistido", "vi até o episódio N de X"; botão "Já vi tudo que saiu", ação `lote`). Um registro
+  `tipo: 'lote'` no histórico, sem JOJOcoins (é o passado dela), contando estatísticas e conquistas; `corrigir` desfaz.
+- Obra longa: conta ao concluir a temporada com 100+ episódios, com ou sem continuação (`prog.obraLonga`).
+  `contasConquistas()` + `_animeReconciliarConquistas()` ao conectar destravam o que devia ter saído.

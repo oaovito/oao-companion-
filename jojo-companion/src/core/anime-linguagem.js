@@ -86,11 +86,30 @@ export function intencaoAnime(texto) {
     m = n.match(/\b(?:assistindo|assistir|com|de|do)\s+(?!esse|este|anime\b)(.+)$/);
     return { tipo: 'quantoGanho', nome: !ctx && m ? limparNome(m[1].replace(/\b(esse|este) anime\b/, '')) || null : null, episodio: ep };
   }
+  // Já viu inteiro (ou até um episódio): marca tudo de uma vez ("já assisti naruto todo",
+  // "marca bleach como assistido", "vi até o episódio 50 de one piece", "já vi todos os episódios de x").
+  {
+    const ateEp = (() => { const a = n.match(/\bate o (?:episodio |ep )?(\d{1,5})\b/); return a ? Number(a[1]) : null; })();
+    const inteiro = /\b(tod[oa]s? os episodios|todos os eps|tudo|tod[oa]|inteir[oa]|complet[oa]|ate o fim|ate o final)\b/;
+    const viu = /\b(ja )?(assisti|vi|terminei|zerei|maratonei)\b/.test(n) && !/\?$/.test(String(texto).trim()) && !/\b(vou|sair|lancar)\b/.test(n);
+    let nome = null;
+    m = n.match(/^(?:marca|marcar|marque|registra|registrar|bota|coloca)\s+(?:o anime |o |a )?(.+?)\s+como\s+(?:ja\s+)?(?:assistid[oa]|vist[oa]|complet[oa]|conclui?d[oa]|terminad[oa])(?:\s+ate o (?:episodio |ep )?\d{1,5})?$/);
+    if (m) nome = m[1];
+    else if (viu && (inteiro.test(n) || ateEp)) {
+      m = n.match(/\b(?:assisti|vi|terminei|zerei|maratonei)\s+(?:a |o )?(?:tod[oa]s? os episodios (?:de|do|da) |todos os eps (?:de|do|da) |ate o (?:episodio |ep )?\d{1,5} (?:de|do|da) |tudo (?:de|do|da) |tod[oa] (?:o |a )?(?:anime )?(?:de |do |da )?)?(.+)$/);
+      nome = m ? m[1].replace(/\s+ate o (?:episodio |ep )?\d{1,5}\b.*$/, '').replace(/\s+(?:tod[oa]|inteir[oa]|complet[oa]|tudo|ate o fim|ate o final)\b.*$/, '') : null;
+    }
+    if (nome != null) {
+      if (/^(tudo|tod[oa]s?|inteir[oa]|complet[oa])$/.test(nome.trim())) nome = '';
+      const limpo = limparNome(nome.replace(/\b(ja|agora|na tv|no celular|ontem|hoje)\b/g, ' ').replace(/\s+/g, ' '));
+      return { tipo: 'lote', nome: limpo && limpo.length >= 2 && !/^(esse|este|ele|anime)$/.test(limpo) ? limpo : null, ate: ateEp };
+    }
+  }
   // Sessão.
   if (/\b(quero )?(continuar|retomar) (de onde parei|o anime|o episodio|a sessao)\b|\bde onde (eu )?parei\b/.test(n)) return { tipo: 'continuar' };
   if (/\b(acabei de assistir|terminei de assistir|terminei o episodio|terminei o ep|acabei o episodio|terminei|acabei|ja assisti|assisti)\b/.test(n) && !/\?$/.test(String(texto).trim()) && !/\b(sair|lancar)\b/.test(n)) {
-    m = n.match(/\b(?:assisti|terminei de assistir|acabei de assistir)\s+(?:o episodio \d+ de |o ep \d+ de |o episodio \d+ do |o \d+ de |o filme de |o filme )?(.+)$/) || n.match(/\b(?:terminei|acabei|assisti)\s+(?:o |um )?(?:episodio|ep)(?: \d+)?\s+(?:de|do|da)\s+(.+)$/);
-    const nome = m && !/^(o episodio|o ep|agora|ja|esse|este)\b/.test(m[1]) ? limparNome(m[1].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, '')) : null;
+    m = n.match(/\b(?:assisti|terminei de assistir|acabei de assistir|terminei|acabei)\s+(?:o episodio \d+ de |o ep \d+ de |o episodio \d+ do |o \d+ de |o filme de |o filme )?(.+)$/) || n.match(/\b(?:terminei|acabei|assisti)\s+(?:o |um )?(?:episodio|ep)(?: \d+)?\s+(?:de|do|da)\s+(.+)$/);
+    const nome = m && !/^(o episodio|o ep|agora|ja|esse|este|de assistir|de ver|o anime)\b/.test(m[1]) ? limparNome(m[1].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, '')) : null;
     const fora = /\b(na tv|na televisao|no celular|no tablet|em outro|fora do pc|ontem)\b/.test(n);
     return { tipo: 'terminei', nome: nome && nome.length >= 2 ? nome : null, episodio: ep, fora };
   }
@@ -243,8 +262,10 @@ export function escolherResultado(nome, resultados) {
 /** Resposta de desambiguação: "1", "o segundo", "o filme", ou o nome de uma das opções. */
 export function escolhaDaResposta(texto, opcoes) {
   const n = normAnime(texto);
-  const ord = { primeiro: 1, primeira: 1, segundo: 2, segunda: 2, terceiro: 3, terceira: 3, quarto: 4, quarta: 4 };
-  const m = n.match(/^(?:o |a |opcao |numero )?(\d|primeir[oa]|segund[oa]|terceir[oa]|quart[oa])$/);
+  const ord = { primeiro: 1, primeira: 1, segundo: 2, segunda: 2, terceiro: 3, terceira: 3, quarto: 4, quarta: 4, quinto: 5, quinta: 5, sexto: 6, sexta: 6 };
+  // "4", "o 4", "quero o 4", "é o 4", "opção 4", "4)", "4 por favor", "a quarta", "o quinto".
+  const curta = n.replace(/[()\[\].,!:;-]+/g, ' ').replace(/\b(quero|e|eh|sim|pode ser|vai|esse|essa|por favor|pfv|pf|jojo|o anime|anime)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = curta.match(/^(?:o |a )?(?:opcao |numero |n )?(?:o |a )?(\d{1,2}|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|sext[oa])$/);
   if (m) { const i = (Number(m[1]) || ord[m[1]]) - 1; return opcoes[i] || null; }
   if (/\bfilme\b/.test(n)) { const f = opcoes.filter((o) => o.formato === 'MOVIE'); if (f.length === 1) return f[0]; }
   const ach = acharNaLista(n, opcoes);

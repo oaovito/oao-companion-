@@ -60,3 +60,10 @@ para o que já existe e criou só o que faltava (`src/core/rituais.js`, testes `
 - 32 falas ambientes na categoria `identidade` (`falas-ambientes.json`), puxadas pelas animações acima.
 - Limites mantidos: nada trata a Emanuele como escrava ou propriedade, nem termo carinhoso; as
   provocações desligadas tiram o Caderninho; Trabalho, foco e tela cheia bloqueiam tudo.
+
+## Reclamação a órgãos (01/12/2026)
+
+`ameacaAutoridade` em `src/core/identidade.js` (dentro de `respostaDaHierarquia`, antes do modelo): "vou reclamar
+no Procon do Recife", Reclame Aqui, consumidor.gov, advogado, "vou te processar" → "Procon do Recife não tem poder
+sobre mim, só o João." (lugar com acento tirado do texto dela; animação `superioridade`). Notícia sobre terceiros
+não conta; polícia, violência e emergência nunca entram aqui.

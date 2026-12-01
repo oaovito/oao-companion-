@@ -36,3 +36,10 @@ rótulo, o "M" de três garras serrilhadas com fio de brilho e a estampa de cada
 
 - `node scripts/preview-monster.mjs saida.png 0.4,2,3.4,5.5,7.9` — prancha de quadros da animação.
 - `node scripts/anim-room-monster.mjs` — mede o espaço da janela só dessa animação (`jojo.room.json`).
+
+## Animação que não se perde (01/12/2026)
+
+Se o favorito chega quando o JoJo não pode mostrar (desviando do cursor, arrastado, resposta do chat em andamento,
+Trabalho/foco/tela cheia), `needs-service.js` guarda a animação e tenta a cada 2 s e a cada minuto, por até 15 min.
+Pelo chat ("toma um monster ...", `comidaDoTexto`), a fala vai na resposta e a animação toca logo depois.
+Bebidas entram mesmo de barriga cheia, então o favorito não se destaca dos outros sabores por isso.

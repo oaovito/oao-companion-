@@ -80,7 +80,10 @@ export function createRpgService({ userData, companion, needsService = null, ipc
     try { out = rpg.evento(tipo, n, { needs: companion.needs, ...ctx }); } catch { log('warn', 'RPG: evento não confirmado no disco.'); return null; }
     entregar();
     const txt = resumo(out);
-    if (txt) falar(txt, animDe(out));
+    // Missão secreta é desbloqueio: carimbo + animação + fala, guardada se agora não dá (antes,
+    // fora de hora, ela passava em silêncio e nunca mais aparecia).
+    if (out?.secretas?.length) out.secretas.forEach((s, i) => companion.celebrarDesbloqueio?.({ nome: `Missão secreta: ${s.nome}`, fala: i === 0 ? txt : null, anim: 'rpg_segredo' }));
+    else if (txt) falar(txt, animDe(out));
     else if (out?.doencas?.length) falar(`Ficou com ${out.doencas.join(', ')}. Água, comida boa e cuidado resolvem.`, 'rpg_doente');
     return out;
   }

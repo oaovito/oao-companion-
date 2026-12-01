@@ -374,6 +374,14 @@ export class Rpg {
 
   // ------------------------------------------------------------ eventos do app
 
+  /** Efeito na vida do que ele comeu/bebeu, sem ganho nenhum (usado quando o evento está no intervalo). */
+  _soComer(comida, agora) {
+    const out = { missoes: [], cadeias: [], secretas: [], combos: [], rankEsp: null, vinculo: 0, doencas: [], curadas: [], longos: [] };
+    const r = comer(this.st.vida, comida, { efeitos: this.efeitos(), agora, rng: this.rng });
+    out.doencas = r.novas; out.curadas = r.curadas;
+    return out;
+  }
+
   /**
    * Evento real do app (chat, carinho, foco, comida…). Antifraude: intervalo
    * mínimo e teto diário por tipo. Devolve o que aconteceu para o serviço falar/animar.
@@ -382,9 +390,14 @@ export class Rpg {
     if (!tipo || typeof tipo !== 'string') return null;
     const agora = this.now(), dia = this.dia();
     const ult = this.st.rate[tipo] || 0;
-    if (INTERVALO[tipo] && agora - ult < INTERVALO[tipo]) return null;
     if (this.st.contasDia.dia !== dia) this.st.contasDia = { dia, c: {}, comidas: {} };
-    if ((this.st.contasDia.c[tipo] || 0) >= TETO_EVENTO_DIA) return null;
+    const limitado = (INTERVALO[tipo] && agora - ult < INTERVALO[tipo]) || (this.st.contasDia.c[tipo] || 0) >= TETO_EVENTO_DIA;
+    if (limitado) {
+      // O antifraude segura só o ganho (vínculo, missões, contadores). O efeito do que ele comeu ou
+      // bebeu vale sempre: duas bebidas seguidas hidratam as duas vezes (relato de 29/11/2026).
+      if (tipo === 'comida' && ctx.comida) return this.mutar(() => this._soComer(ctx.comida, agora));
+      return null;
+    }
     return this.mutar(() => {
       const out = { missoes: [], cadeias: [], secretas: [], combos: [], rankEsp: null, vinculo: 0, doencas: [], curadas: [], longos: [] };
       this.st.rate[tipo] = agora;

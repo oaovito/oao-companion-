@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 0.48.6 — 2026-12-01
+
+### Correções
+- Hidratação: nenhuma bebida hidratava quando o JoJo estava de barriga cheia ("Já estou saciado") e a
+  segunda bebida em menos de 20 s não mexia na sede. Agora toda bebida do cardápio entra mesmo saciado
+  (só comida espera) e cada bebida hidrata, mesmo seguida; o antifraude segura só o ganho de missões.
+- Animação especial ao dar comida ou bebida: se o JoJo estava desviando do cursor, arrastado ou no meio de
+  uma resposta do chat, a animação se perdia para sempre. Agora fica guardada e toca assim que der (até 15 min).
+- Dar comida ou bebida pelo chat: "toma um Monster", "bebe água", "te trouxe um café", "quer um sushi?"
+  alimentam o JoJo de verdade, com a fala e a animação do cardápio (antes virava conversa e nada era registrado).
+- /anime com várias opções: responder "4", "quero o 4", "opção 4" ou "a quarta" registra a opção escolhida
+  (antes só o número puro funcionava, e só por 5 min; agora vale por 30 min). Número fora da lista pergunta
+  de novo em vez de virar conversa sobre números. "/anime terminei X" e outras frases depois do /anime são
+  entendidas como na conversa, e "quando sai X?" com a opção escolhida não pergunta de novo.
+- Conquista "Obra longa": anime de 100+ episódios concluído não contava quando a obra tinha continuação
+  (Naruto, Bleach, Dragon Ball). Agora conta ao concluir a temporada, e a conquista que já devia ter saído
+  destrava ao abrir o app.
+- Reclamação "vou no Procon": o JoJo responde no personagem ("Procon do Recife não tem poder sobre mim, só o
+  João"), também para Reclame Aqui, consumidor.gov, advogado e "vou te processar". Polícia e emergência continuam sérias.
+- Missão secreta do RPG fora de hora (Trabalho, foco, tela cheia, outra fala) passava em silêncio; agora
+  aparece com carimbo e animação quando der, como os outros desbloqueios.
+
+### Novidades
+- Marcar anime já assistido de uma vez: "já assisti Naruto todo", "marca Bleach como assistido", "vi até o
+  episódio 50 de One Piece", ou o botão "Já vi tudo que saiu" na aba 📺 Animes. Conta nas conquistas (100
+  episódios, temporada, obra longa) sem precisar marcar episódio por episódio; "Registrei por engano" desfaz.
+
+### Como testar
+- Encher a barriga do JoJo e dar água ou qualquer bebida: ele bebe e a Hidratação sobe na Aventura.
+- Escrever "toma um monster" no chat.
+- "/anime dragon ball", responder "quero o 4".
+- "já assisti naruto todo": conquistas de 100 episódios e Obra longa aparecem.
+- "vou reclamar no procon do recife": resposta no personagem.
 ## 0.48.5 — 2026-12-01
 
 ### Correções

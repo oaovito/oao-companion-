@@ -71,7 +71,8 @@ export class Needs {
   }
   feed(foodId) {
     const food = this.foods.find(f => f.id === foodId); if (!food) throw new Error('Alimento não encontrado.');
-    if (this.st.hunger >= 95 && !this.sempreCabe(foodId)) return { fed: false, text: 'Já estou saciado, Manu. Meu estômago não é um depósito de XP.' };
+    // Bebida sempre cabe: barriga cheia não impede de hidratar (relato de 29/11/2026: nenhuma bebida hidratava).
+    if (this.st.hunger >= 95 && !food.bebida && !this.sempreCabe(foodId)) return { fed: false, text: 'Já estou saciado, Manu. Meu estômago não é um depósito de XP.' };
     const result = this.mutate(() => {
       const before = this.st.hunger; const key = this.id();
       this.st.hunger = clamp(before + food.hunger); this.st.health = clamp(Math.max(25, this.st.health + food.health));

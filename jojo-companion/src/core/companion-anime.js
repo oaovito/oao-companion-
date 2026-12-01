@@ -19,7 +19,8 @@ const MIN = 60e3, H = 3600e3, D = 86400e3;
 const TICK_MS = 30e3;
 const VISITA_MS = 20e3; // o tempo da visita temática (o cumprimento antigo também era 20 s)
 const CTX_MS = 10 * MIN; // "esse anime", "terminei" sem nome: vale o último anime da conversa
-const DESAMB_MS = 5 * MIN;
+const DESAMB_MS = 30 * MIN; // ela pode demorar para escolher (relato de 29/11/2026)
+const listaOpcoes = (opcoes) => opcoes.map((m, i) => `${i + 1}) ${m.titulo}${m.formato === 'MOVIE' ? ' (filme)' : m.ano ? ` (${m.ano})` : ''}`).join(', ');
 const ESPACO_FILA_MS = 25e3; // entre dois avisos da fila
 
 /** Contexto visual (comportamento) de cada tipo de alerta. */
@@ -66,6 +67,7 @@ export function instalarAnime(Companion) {
     const ja = acomp.st.enviados;
     const novos = pares.filter(([c]) => !(c in ja));
     if (novos.length) acomp.marcarEnviados(novos);
+    try { this._animeReconciliarConquistas(); } catch { /* tenta de novo na próxima abertura */ }
     this._animeAgendarTick(4000);
   };
 
@@ -237,6 +239,31 @@ export function instalarAnime(Companion) {
     return { conquistas, creditado };
   };
 
+  /** Resposta de vários episódios marcados de uma vez (conquistas destravam na hora). */
+  P._animeRespostaLote = function (r) {
+    const ac = this.animeAcomp;
+    if (!r.quantidade) return `${r.titulo} já estava todo marcado até o episódio ${r.ate}. Memória de tubarão: não esqueço nada.`;
+    const { conquistas } = this._animeRecompensar(r);
+    const partes = [`Marcado: ${r.titulo}, ${r.quantidade === 1 ? `episódio ${r.novos[0]}` : `episódios ${r.novos[0]} a ${r.ate}`} (${r.quantidade} de uma vez). Passado não rende JOJOcoins, mas conta nas conquistas.`];
+    if (r.concluiuSerie || r.concluiuTemporada) partes.push(`${r.titulo} concluído.`);
+    for (const c of conquistas) { partes.push(this._animeFala('conquista', { titulo: c.nome, moedas: c.moedas })); this._carimbo?.(`Conquista: ${c.nome}`); }
+    const a = ac.anime(r.registro?.anime);
+    if (a) this._animeVisita(a, conquistas.length ? 'conquista' : 'conclusao');
+    return partes.join(' ');
+  };
+
+  /**
+   * Conquistas de anime que já deviam ter saído pelo que está registrado (ex.: obra longa com
+   * continuação, que não contava antes de 01/12/2026). Roda ao conectar; idempotente.
+   */
+  P._animeReconciliarConquistas = function () {
+    const ac = this.animeAcomp;
+    if (!ac || !this.progress?.count) return [];
+    const r = this._animeRecompensar({ contas: ac.contasConquistas() });
+    for (const c of r.conquistas) this.celebrarDesbloqueio?.({ nome: `Conquista: ${c.nome}`, fala: this._animeFala('conquista', { titulo: c.nome, moedas: c.moedas }) });
+    return r.conquistas;
+  };
+
   /** Texto e reação de um episódio registrado (concluído ou manual). */
   P._animeRespostaRegistro = function (r, { manual = false } = {}) {
     const ac = this.animeAcomp;
@@ -351,6 +378,14 @@ export function instalarAnime(Companion) {
     const q = String(arg || '').trim();
     const parar = q.match(/^(?:parar|para|tirar|tira|remover|esquecer)\s+(?:de\s+)?(?:seguir\s+)?(.+)$/i);
     if (parar) return this._animeExecutar({ tipo: 'parar', nome: parar[1] }, q);
+    // "/anime já assisti naruto todo", "/anime terminei o ep 3 de x", "/anime quando sai x": a frase
+    // vale como na conversa (antes virava busca pelo texto inteiro e não achava nada).
+    if (q) {
+      const d = this._animeDesamb;
+      if (d && this.clock.now() < d.ate) { const esc = escolhaDaResposta(q, d.opcoes); if (esc) { this._animeDesamb = null; return this._animeExecutar(d.intencao, q, { media: esc }); } }
+      const it = intencaoAnime(q);
+      if (it && it.tipo !== 'seguir' && (it.nome || !['terminei', 'iniciar', 'lote'].includes(it.tipo))) return this._animeExecutar(it, q);
+    }
     if (!q) {
       const ac = this.animeAcomp;
       const lista = ac.acompanhados();
@@ -375,6 +410,8 @@ export function instalarAnime(Companion) {
     if (d && agora < d.ate) {
       const escolhido = escolhaDaResposta(texto, d.opcoes);
       if (escolhido) { this._animeDesamb = null; return this._animeExecutar(d.intencao, texto, { media: escolhido }); }
+      // Número fora da lista: pergunta de novo em vez de cair na conversa e falar de números.
+      if (/^\s*(?:o |a |opcao |numero )?\d{1,2}\s*[).]?\s*$/i.test(normAnime(texto))) return `Escolhe de 1 a ${d.opcoes.length}: ${listaOpcoes(d.opcoes)}.`;
     }
     const it = intencaoAnime(texto);
     if (!it) return null;
@@ -387,6 +424,7 @@ export function instalarAnime(Companion) {
       const naLista = it.nome ? acharNaLista(it.nome, ac.lista()).length > 0 : false;
       if (!sessao && !temCtx && !naLista && !(fala && (it.nome || it.episodio))) return null;
     }
+    if (it.tipo === 'lote' && !it.nome && !temCtx) return null;
     if ((it.tipo === 'pausar' || it.tipo === 'retomar') && !sessao) return null;
     if (it.tipo === 'quantoGanhei' && !fala && !temCtx) return null;
     if (it.tipo === 'versao' && !temCtx && !it.nome) return null;
@@ -416,8 +454,7 @@ export function instalarAnime(Companion) {
     if (e.escolhido) return { media: e.escolhido };
     if (e.opcoes?.length) {
       this._animeDesamb = { intencao, opcoes: e.opcoes, ate: this.clock.now() + DESAMB_MS };
-      const lista = e.opcoes.map((m, i) => `${i + 1}) ${m.titulo}${m.formato === 'MOVIE' ? ' (filme)' : m.ano ? ` (${m.ano})` : ''}`).join(', ');
-      return { pergunta: this._animeFala('qualDeles', { lista }) };
+      return { pergunta: this._animeFala('qualDeles', { lista: listaOpcoes(e.opcoes) }) };
     }
     return { erro: this._animeFala('naoAchei', { q: String(nome).slice(0, 60) }) };
   };
@@ -497,6 +534,7 @@ export function instalarAnime(Companion) {
         return this._animeFala('disponivelBR', { quando: quandoTexto(a.proximo.quando, agora, tz) });
       }
       case 'quando': {
+        if (!a && media) a = media; // escolhido no "qual deles?": não busca de novo
         if (!a && it.nome) { const r = await this._animeBuscar(it.nome, it); if (r.pergunta || r.erro) return r.pergunta || r.erro; a = r.media; }
         a = a || this._animeDaLista(null);
         if (!a) return 'De qual anime?';
@@ -520,7 +558,7 @@ export function instalarAnime(Companion) {
         return this._animeFala('pendentes', { lista: p.slice(0, 6).map((x) => `${x.titulo} (${x.quantidade} ep.)`).join(', ') });
       }
       case 'quantoGanho': {
-        if (!a && it.nome) { const r = await this._animeBuscar(it.nome, it); if (r.pergunta || r.erro) return r.pergunta || r.erro; media = r.media; a = ac.anime(media.id); }
+        if (!a && !media && it.nome) { const r = await this._animeBuscar(it.nome, it); if (r.pergunta || r.erro) return r.pergunta || r.erro; media = r.media; a = ac.anime(media.id); }
         a = a || this._animeDaLista(null);
         if (!a && !media) return `Episódio de 24 min vale ${RECOMPENSA.convencional} JOJOcoins; curto, ${RECOMPENSA.curto}; filme, ${RECOMPENSA.filme}. Primeiro episódio de anime novo: +${RECOMPENSA.primeiroEp}. Temporada inteira: +${RECOMPENSA.temporada}.`;
         if (!a) return this._animeFala('quantoGanho', { nome: media.titulo, moedas: valorBase(media.formato, media.duracao), extra: `Se seguir, o primeiro episódio dá +${RECOMPENSA.primeiroEp}.` });
@@ -574,6 +612,17 @@ export function instalarAnime(Companion) {
         const r = ac.registrarManual({ anime: a.id, episodio: ep });
         if (!r.ok) return r.motivo === 'episodioInvalido' ? `O episódio ${ep} de ${a.titulo} ainda não saiu. Último: ${Number.isFinite(r.ultimo) ? r.ultimo : '—'}.` : 'Não consegui registrar.';
         return this._animeRespostaRegistro(r, { manual: true });
+      }
+      case 'lote': {
+        if (!a) { if (!it.nome) return 'Qual anime você já viu?'; const p = await resolver(); if (p) return p; }
+        const r = ac.registrarLote({ anime: a.id, ate: it.ate ?? null });
+        if (!r.ok) {
+          if (r.motivo === 'episodioInvalido') return `${a.titulo} ainda não chegou no episódio ${it.ate}. Último que saiu: ${Number.isFinite(r.ultimo) ? r.ultimo : '—'}.`;
+          if (r.motivo === 'semTotal') return `A fonte não diz quantos episódios ${a.titulo} tem. Me fala até qual você viu: "vi até o episódio 50 de ${a.titulo}".`;
+          return 'Não consegui marcar.';
+        }
+        ctx(a);
+        return this._animeRespostaLote(r);
       }
       case 'contador': {
         if (!a && it.nome) { const p = await resolver(); if (p) return p; }

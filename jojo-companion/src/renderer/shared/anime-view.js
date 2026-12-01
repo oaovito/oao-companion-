@@ -185,6 +185,8 @@ export class AnimeView {
     else if (a.pref?.acompanhando) {
       const ep = a.proximoAssistir;
       if (ep) bt.append(el('button', { on: { click: () => this._pedir({ action: 'iniciar', id: a.id, episodio: ep }) } }, `Assistir ep. ${ep}`), el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'manual', id: a.id, episodio: ep }) } }, 'Já assisti'));
+      // Anime que ela já viu inteiro (ou até um ponto): marca tudo de uma vez, sem clicar episódio por episódio.
+      if (ep) bt.append(el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'lote', id: a.id }) } }, 'Já vi tudo que saiu'));
       for (const l of (a.links || []).filter((x) => x.tipo === 'STREAMING').slice(0, 2)) bt.append(el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'abrir', id: a.id, url: l.url }) } }, `Assistir agora (${l.site})`));
       bt.append(el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'configurar', id: a.id, patch: { favorito: !a.pref.favorito } }) } }, a.pref.favorito ? 'Desfavoritar' : 'Favoritar'));
       bt.append(el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'configurar', id: a.id, patch: { notificar: !a.pref.notificar } }) } }, a.pref.notificar ? 'Silenciar' : 'Avisar'));
@@ -215,7 +217,7 @@ export class AnimeView {
     if (!h.length) { corpo.append(el('p', { class: 'muted' }, 'Nenhum episódio registrado ainda.')); return; }
     for (const x of h) {
       corpo.append(el('div', { class: `card an-hist${x.corrigido ? ' corrigido' : ''}` },
-        el('p', {}, `${new Date(x.em).toLocaleString('pt-BR')} · ${x.titulo} ep. ${x.episodio} · ${x.tipo === 'revisita' ? 'revisita' : 'episódio'} · ${x.verificado ? 'detectado' : 'autodeclarado'} · ${x.total ? `+${x.total} JOJOcoins` : 'sem JOJOcoins'}${x.corrigido ? ' · corrigido' : ''}`),
+        el('p', {}, `${new Date(x.em).toLocaleString('pt-BR')} · ${x.titulo} ${x.tipo === 'lote' ? `ep. ${x.de || 1} a ${x.episodio} (${x.quantidade} já vistos)` : `ep. ${x.episodio}`} · ${x.tipo === 'revisita' ? 'revisita' : x.tipo === 'lote' ? 'marcados de uma vez' : 'episódio'} · ${x.verificado ? 'detectado' : 'autodeclarado'} · ${x.total ? `+${x.total} JOJOcoins` : 'sem JOJOcoins'}${x.corrigido ? ' · corrigido' : ''}`),
         x.corrigido ? null : el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'corrigir', registro: x.id }) } }, 'Registrei por engano')));
     }
   }
