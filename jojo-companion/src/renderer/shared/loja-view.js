@@ -16,7 +16,8 @@ const TAMANHOS_MOEDA = [12, 16, 20, 24, 32, 48, 64, 128];
 const tamanhoMoeda = (px) => TAMANHOS_MOEDA.find((t) => t >= px) || 128;
 const MOEDA_ICONE = (px) => `../../../assets/moeda/jojocoin-${tamanhoMoeda(px)}.png`;
 const POR_PAGINA = 30;
-const RESERVA_PRECO = larguraValor(Math.max(...ITENS.map((i) => i.preco)));
+// Reserva para o maior preço com a inflação no teto (×4).
+const RESERVA_PRECO = larguraValor(Math.max(...ITENS.map((i) => i.preco)) * 4);
 const fmt = new Intl.NumberFormat('pt-BR');
 const ORDEM_RARIDADE = Object.fromEntries(RARIDADES.map((r, i) => [r.id, i]));
 const MOTIVOS = { saldo: 'JOJOcoins insuficientes.', nivel: 'Nível do JoJo ainda baixo para este item.', possui: 'Você já tem este item.', estoque: 'Estoque cheio.', quantidade: 'Quantidade inválida.', inexistente: 'Item indisponível.', semEstoque: 'Acabou o estoque.', naoConsumivel: 'Este item não se usa assim.', intervalo: 'Ainda em intervalo. Volte mais tarde.', agora: 'Agora não dá: espere o JoJo ficar livre.', ocupado: 'Aguarde um instante.', naoPossui: 'Compre o item primeiro.' };
@@ -163,6 +164,9 @@ export class LojaView {
     }
   }
 
+  /** Preço de agora (tabela × inflação), como a carteira cobra. */
+  _preco(it) { return this.estado?.precos?.[it.id] ?? it.preco; }
+
   _possui(id) { const v = this.estado?.inventario?.[id]; return !!v && (v.permanente || v.qtd > 0); }
 
   _filtrados() {
@@ -171,7 +175,7 @@ export class LojaView {
       && (!f.busca || `${it.nome} ${it.desc}`.toLocaleLowerCase('pt-BR').includes(f.busca)));
     if (f.so === 'meus') l = l.filter((it) => this._possui(it.id));
     if (f.so === 'faltam') l = l.filter((it) => !this._possui(it.id) || it.consumivel);
-    if (f.so === 'posso') l = l.filter((it) => it.preco <= e.saldo && e.nivel >= (NIVEL_MINIMO[it.raridade] || 1) && (it.consumivel || !this._possui(it.id)));
+    if (f.so === 'posso') l = l.filter((it) => this._preco(it) <= e.saldo && e.nivel >= (NIVEL_MINIMO[it.raridade] || 1) && (it.consumivel || !this._possui(it.id)));
     const ord = { preco: (a, b) => a.preco - b.preco, precoDesc: (a, b) => b.preco - a.preco, raridade: (a, b) => ORDEM_RARIDADE[a.raridade] - ORDEM_RARIDADE[b.raridade] || a.preco - b.preco, nome: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR') }[f.ordem];
     return l.sort(ord);
   }
@@ -190,7 +194,7 @@ export class LojaView {
     const b = node('button', `loja-item rr-${it.raridade}${this.sel === it.id ? ' sel' : ''}${this._possui(it.id) ? ' tem' : ''}`); b.type = 'button'; b.dataset.id = it.id;
     const arte = node('div', 'loja-mini'); arte.dataset.id = it.id;
     b.append(arte, node('b', '', it.nome), node('small', 'loja-rar', RARIDADES.find((r) => r.id === it.raridade).nome));
-    const pre = node('span', 'loja-preco'); pre.append(valorMoeda(it.preco, { reserva: RESERVA_PRECO }));
+    const pre = node('span', 'loja-preco'); pre.append(valorMoeda(this._preco(it), { reserva: RESERVA_PRECO }));
     if (this._possui(it.id)) pre.append(node('small', 'ok', it.consumivel ? ` · ${this.estado.inventario[it.id].qtd} no estoque` : ' · seu'));
     b.append(pre);
     b.addEventListener('click', () => { this.sel = it.id; for (const x of this.grade.querySelectorAll('.loja-item.sel')) x.classList.remove('sel'); b.classList.add('sel'); this._painel(); });
@@ -254,14 +258,15 @@ export class LojaView {
     const tem = this._possui(it.id), inv = this.estado.inventario[it.id];
     const rar = RARIDADES.find((r) => r.id === it.raridade);
     p.append(node('h3', '', it.nome), node('p', `loja-rar r-${it.raridade}`, `${rar.nome} · cerca de ${it.horas < 1 ? `${Math.round(it.horas * 60)} min` : `${String(Math.round(it.horas * 10) / 10).replace('.', ',')} h`} de uso`), node('p', '', it.desc), node('p', 'muted', `“${it.fala}”`));
-    const preco = node('p', 'loja-preco-grande'); preco.append(valorMoeda(it.preco, { px: 20 })); p.append(preco);
+    const preco = node('p', 'loja-preco-grande'); preco.append(valorMoeda(this._preco(it), { px: 20 })); p.append(preco);
+    if (this._preco(it) > it.preco) p.append(node('p', 'muted', `Preço de tabela ${fmt.format(it.preco)}; inflação de agora ×${String(this.estado.inflacao).replace('.', ',')} (os preços acompanham o seu saldo).`));
     const nivelMin = NIVEL_MINIMO[it.raridade] || 1;
     if (nivelMin > 1) p.append(node('p', this.estado.nivel >= nivelMin ? 'muted' : 'aviso', `Requer nível ${nivelMin} do JoJo (agora: ${this.estado.nivel}).`));
     p.append(node('p', 'muted', it.justificativa));
     const acoes = node('div', 'buttons');
     const botao = (txt, fn, cls = 'chipbtn') => { const b = node('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); acoes.append(b); return b; };
     if (!tem || it.consumivel) {
-      const falta = it.preco - this.estado.saldo;
+      const falta = this._preco(it) - this.estado.saldo;
       const comprar = botao(falta > 0 ? `Faltam ${fmt.format(falta)} ${NOME_MOEDA}` : 'Comprar', () => this._confirmar(it), 'chipbtn primario');
       comprar.disabled = falta > 0 || this.estado.nivel < nivelMin || (it.consumivel && (inv?.qtd || 0) >= it.maxEstoque);
     }
@@ -282,8 +287,8 @@ export class LojaView {
 
   _confirmar(it) {
     const box = node('div', 'loja-confirma'); box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', 'Confirmar compra');
-    const txt = node('p'); txt.append(`Comprar ${it.nome} por `, valorMoeda(it.preco), '?');
-    const depois = node('p', 'muted', `Saldo depois: ${fmt.format(this.estado.saldo - it.preco)} ${NOME_MOEDA}.`);
+    const txt = node('p'); txt.append(`Comprar ${it.nome} por `, valorMoeda(this._preco(it)), '?');
+    const depois = node('p', 'muted', `Saldo depois: ${fmt.format(this.estado.saldo - this._preco(it))} ${NOME_MOEDA}.`);
     const sim = node('button', 'chipbtn primario', 'Confirmar'); sim.type = 'button';
     const nao = node('button', 'chipbtn', 'Cancelar'); nao.type = 'button';
     const txId = crypto.randomUUID();

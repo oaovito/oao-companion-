@@ -10,7 +10,7 @@ import { intencaoAnime, acharNaLista, nomeParaBusca, escolherResultado, escolhaD
 import { falaAnime } from './anime-falas.js';
 import { quandoTexto, contagem, duracaoTexto, diaLocal, horaLocal } from './anime-tempo.js';
 import { canaisDoPacote, paletaDoPacote, animAnime } from './anime-pacotes.js';
-import { conquistaAnime, RECOMPENSA, valorBase } from './anime-recompensas.js';
+import { conquistaAnime, RECOMPENSA, valorBase, comFator } from './anime-recompensas.js';
 import { visuaisLiberados, canaisDaTransformacao } from './visual-nivel.js';
 import { canalMeme } from './memes-br.js';
 import { interpretarMidia } from './anime-deteccao.js';
@@ -214,10 +214,13 @@ export function instalarAnime(Companion) {
   /** Fila de créditos → carteira oficial (Loja.creditar, idempotente). */
   P._animeDrenar = function () {
     const ac = this.animeAcomp;
-    if (!ac || !this.loja || !ac.st.outbox.length) return [];
+    if (!ac || !this.loja) return [];
+    // Reserva (0.49.0): o que passou do teto em outro dia entra agora, dentro do teto de hoje.
+    try { ac.liberarReserva(); } catch { /* fica para o próximo tique */ }
+    if (!ac.st.outbox.length) return [];
     // As moedas de anime têm reação própria (o gesto do anime); a genérica da loja espera.
     this._lojaGanhoUltimo = this.clock.now();
-    return ac.drenarCreditos((c) => this.loja.creditar(c));
+    return ac.drenarCreditos((c) => this.loja.creditar(c), { restante: () => this.loja.restanteHoje?.() ?? Infinity });
   };
 
   /** Depois de registrar um episódio: conquistas, créditos e a reação temática. */
@@ -248,6 +251,7 @@ export function instalarAnime(Companion) {
     const partes = [];
     if (reg.moedasBase > 0) partes.push(this._animeFala(manual ? 'manual' : reg.tipo === 'revisita' ? 'revisita' : 'conclusao', vars));
     else if (reg.motivoSemMoedas === 'tempo') partes.push(this._animeFala('manualSuspeito', vars));
+    if (reg.reservado > 0) partes.push(this._animeFala('reserva', { moedas: reg.reservado }));
     else if (reg.motivoSemMoedas === 'tetoDia') partes.push(this._animeFala('tetoDia', vars));
     else partes.push(this._animeFala('semRecompensa', vars));
     for (const b of reg.bonus || []) if (['primeiroEp', 'retomada', 'temporada', 'serie'].includes(b.id)) partes.push(this._animeFala(b.id, { nome: reg.titulo, moedas: b.valor }));
@@ -522,10 +526,12 @@ export function instalarAnime(Companion) {
       case 'quantoGanho': {
         if (!a && it.nome) { const r = await this._animeBuscar(it.nome, it); if (r.pergunta || r.erro) return r.pergunta || r.erro; media = r.media; a = ac.anime(media.id); }
         a = a || this._animeDaLista(null);
-        if (!a && !media) return `Episódio de 24 min vale ${RECOMPENSA.convencional} JOJOcoins; curto, ${RECOMPENSA.curto}; filme, ${RECOMPENSA.filme}. Primeiro episódio de anime novo: +${RECOMPENSA.primeiroEp}. Temporada inteira: +${RECOMPENSA.temporada}.`;
-        if (!a) return this._animeFala('quantoGanho', { nome: media.titulo, moedas: valorBase(media.formato, media.duracao), extra: `Se seguir, o primeiro episódio dá +${RECOMPENSA.primeiroEp}.` });
+        const f = ac.fator();
+        if (!a && !media) return `Episódio de 24 min vale ${comFator(RECOMPENSA.convencional, f)} JOJOcoins; curto, ${comFator(RECOMPENSA.curto, f)}; filme, ${comFator(RECOMPENSA.filme, f)}. Primeiro episódio de anime novo: +${comFator(RECOMPENSA.primeiroEp, f)}. Temporada inteira: +${comFator(RECOMPENSA.temporada, f)}. Quanto mais anime você conclui, menos cada um rende.`;
+        if (!a) return this._animeFala('quantoGanho', { nome: media.titulo, moedas: comFator(valorBase(media.formato, media.duracao), f), extra: `Se seguir, o primeiro episódio dá +${comFator(RECOMPENSA.primeiroEp, f)}.` });
         const prev = ac.previsao(a.id, it.episodio);
-        const extra = [prev.revisita ? 'Esse você já viu: revisita rende 20%.' : null, ...prev.bonus.map((b) => (b.id === 'primeiroEp' ? `+${b.valor} de primeiro episódio` : `+${b.valor} se fechar a temporada`)), prev.limiteDiaRestante < prev.base ? `Hoje só cabem mais ${prev.limiteDiaRestante}.` : null].filter(Boolean).join('; ');
+        if (prev.concluido || prev.emDia) return prev.concluido ? `${ctx(a).titulo} você já concluiu. Rendeu o que tinha que render.` : `${ctx(a).titulo} está em dia. O próximo episódio vale quando sair.`;
+        const extra = [prev.revisita ? 'Esse você já viu: revisita rende 20%.' : null, ...prev.bonus.map((b) => (b.id === 'primeiroEp' ? `+${b.valor} de primeiro episódio` : `+${b.valor} se fechar a temporada`)), prev.adiado ? `O teto de hoje está cheio: ${prev.adiado} entram nos próximos dias` : null].filter(Boolean).join('; ');
         return this._animeFala('quantoGanho', { nome: ctx(a).titulo, moedas: prev.valor, extra: extra ? `${extra}.` : '' });
       }
       case 'quantoGanhei': {

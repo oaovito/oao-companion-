@@ -70,14 +70,18 @@ for (const it of ITENS) {
   test(`item ${it.id} (${it.nome}): compra, cobrança exata, idempotência e uso`, () => {
     const { loja } = nova();
     rico(loja, it.preco * 3);
+    // Preço de agora (tabela × inflação do saldo): é ele que a carteira cobra.
+    const preco = loja.preco(it.id);
+    const inicial = loja.st.saldo;
+    assert.ok(preco >= it.preco);
     const nivel = NIVEL_MINIMO[it.raridade] || 1;
     if (nivel > 1) assert.equal(loja.comprar({ txId: `n-${it.id}`, id: it.id, nivel: nivel - 1 }).motivo, 'nivel');
     const r = loja.comprar({ txId: `c-${it.id}`, id: it.id, nivel });
     assert.equal(r.ok, true);
-    assert.equal(loja.st.saldo, it.preco * 2);
+    assert.equal(loja.st.saldo, inicial - preco);
     const de = loja.comprar({ txId: `c-${it.id}`, id: it.id, nivel });
     assert.equal(de.repetida, true);
-    assert.equal(loja.st.saldo, it.preco * 2, 'a mesma transação não cobra duas vezes');
+    assert.equal(loja.st.saldo, inicial - preco, 'a mesma transação não cobra duas vezes');
     assert.ok(loja.possui(it.id));
     if (!it.consumivel) {
       assert.equal(loja.comprar({ txId: `d-${it.id}`, id: it.id, nivel }).motivo, 'possui');

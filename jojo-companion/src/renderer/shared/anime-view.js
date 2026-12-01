@@ -176,7 +176,9 @@ export class AnimeView {
       info.append(el('p', {}, `Episódio ${e.episodio} · ${quandoTexto(e.quando, agora, this.tz)} `, el('span', { class: 'muted' }, passou ? '(exibido no Japão)' : '(previsto)')));
       if (!passou) info.append(el('p', { class: 'an-contagem', 'data-ate': e.quando }, contagem(e.quando, agora).texto));
     } else info.append(el('p', { class: 'muted' }, SITUACAO[a.situacao] || 'Sem data confirmada'));
-    if (a.previsao) info.append(el('p', { class: 'an-moedas' }, `Vale ${a.previsao.valor} JOJOcoins${a.previsao.bonus.length ? ` (+${a.previsao.bonus.reduce((t, b) => t + b.valor, 0)} de bônus)` : ''}`));
+    if (a.previsao?.concluido) info.append(el('p', { class: 'an-moedas' }, 'Concluído ✓'));
+    else if (a.previsao?.emDia) info.append(el('p', { class: 'an-moedas' }, 'Em dia: esperando o próximo episódio'));
+    else if (a.previsao) info.append(el('p', { class: 'an-moedas' }, `Vale ${a.previsao.valor} JOJOcoins${a.previsao.bonus.length ? ` (+${a.previsao.bonus.reduce((t, b) => t + b.valor, 0)} de bônus)` : ''}${a.previsao.adiado ? ` · teto de hoje cheio: ${a.previsao.adiado} entram nos próximos dias` : ''}`));
     if (a.pacote) info.append(el('p', { class: 'muted' }, `Visual: ${a.pacote.nome}${a.pacote.completo ? '' : ' (provisório)'}`));
     const vistos = Object.keys(a.prog?.vistos || {}).length;
     if (a.episodios) info.append(el('div', { class: 'bar', title: `${vistos}/${a.episodios}` }, el('span', { style: `width:${Math.min(100, Math.round((vistos / a.episodios) * 100))}%` })));
@@ -215,7 +217,7 @@ export class AnimeView {
     if (!h.length) { corpo.append(el('p', { class: 'muted' }, 'Nenhum episódio registrado ainda.')); return; }
     for (const x of h) {
       corpo.append(el('div', { class: `card an-hist${x.corrigido ? ' corrigido' : ''}` },
-        el('p', {}, `${new Date(x.em).toLocaleString('pt-BR')} · ${x.titulo} ep. ${x.episodio} · ${x.tipo === 'revisita' ? 'revisita' : 'episódio'} · ${x.verificado ? 'detectado' : 'autodeclarado'} · ${x.total ? `+${x.total} JOJOcoins` : 'sem JOJOcoins'}${x.corrigido ? ' · corrigido' : ''}`),
+        el('p', {}, `${new Date(x.em).toLocaleString('pt-BR')} · ${x.titulo} ep. ${x.episodio} · ${x.tipo === 'revisita' ? 'revisita' : 'episódio'} · ${x.verificado ? 'detectado' : 'autodeclarado'} · ${x.total ? `+${x.total} JOJOcoins${x.reservado ? ` (${x.reservado} na reserva)` : ''}` : x.tipo === 'revisita' ? 'revisita sem JOJOcoins' : 'sem JOJOcoins'}${x.corrigido ? ' · corrigido' : ''}`),
         x.corrigido ? null : el('button', { class: 'ghost', on: { click: () => this._pedir({ action: 'corrigir', registro: x.id }) } }, 'Registrei por engano')));
     }
   }
@@ -225,7 +227,8 @@ export class AnimeView {
     corpo.append(el('div', { class: 'card' },
       el('h3', {}, 'Seus números'),
       el('p', {}, `${e.episodios} episódios (${e.verificados} detectados, ${e.autodeclarados} autodeclarados) · ${Math.round(e.minutos / 60)} h · ${e.filmes} filmes · ${e.temporadas} temporadas · ${e.series} séries concluídas`),
-      el('p', {}, `JOJOcoins com anime: ${e.moedasTotal} (7 dias: ${e.moedas7d}; 30 dias: ${e.moedas30d})${e.moedasFila ? ` · ${e.moedasFila} esperando a carteira` : ''}`),
+      el('p', {}, `JOJOcoins com anime: ${e.moedasTotal} (7 dias: ${e.moedas7d}; 30 dias: ${e.moedas30d})${e.moedasFila ? ` · ${e.moedasFila} esperando a carteira` : ''}${e.moedasReserva ? ` · ${e.moedasReserva} na reserva (entram dentro do teto dos próximos dias)` : ''}`),
+      el('p', { class: 'muted' }, `Animes concluídos: ${e.concluidos ?? 0}. Quanto mais você conclui, menos cada episódio rende (agora ${Math.round((e.fator ?? 1) * 100)}% do valor de tabela; mínimo 1 JOJOcoin por episódio novo).`),
       el('p', {}, `Em andamento: ${e.emAndamento} · parados há 30+ dias: ${e.interrompidos}`),
       el('p', {}, `Gêneros: ${e.generos.map(([g, n]) => `${g} (${n})`).join(', ') || '—'}`)));
     corpo.append(el('div', { class: 'card' }, el('h3', {}, 'Quanto rende'), ...this.s.tabela.map((t) => el('p', {}, `${t.nome}: ${typeof t.valor === 'number' ? `${t.valor} JOJOcoins` : t.valor}`)), el('p', { class: 'muted' }, `Teto de ${this.s.limites.tetoDiaEpisodios} JOJOcoins por dia com episódios. Conta só com ~85% assistido (pular abertura e créditos pode).`)));

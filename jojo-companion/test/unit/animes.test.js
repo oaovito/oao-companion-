@@ -151,8 +151,14 @@ test('antifraude: episódio que não saiu, temporada inexistente e 30 episódios
   assert.equal(ac.registrarManual({ anime: 21, episodio: 1181 }).motivo, 'episodioInvalido');
   assert.equal(ac.registrarManual({ anime: 21, episodio: 99999 }).motivo, 'episodioInvalido');
   let pagos = 0;
-  for (let ep = 1; ep <= 30; ep++) { const r = ac.registrarManual({ anime: 21, episodio: ep }); if (r.registro.moedasBase > 0) pagos++; }
-  assert.ok(pagos <= Math.floor((LIMITES_ANIME.manualMinDia + LIMITES_ANIME.manualFolgaMin) / 24), `pagos ${pagos}`);
+  for (let ep = 1; ep <= 30; ep++) {
+    const r = ac.registrarManual({ anime: 21, episodio: ep });
+    // 0.49.0: nenhum episódio novo vale 0; além das 8 h de tela o valor espera na reserva.
+    assert.ok(r.registro.moedasBase > 0, `ep ${ep} nunca vale 0`);
+    if (r.creditos.some((c) => c.id.startsWith('anime:ep:'))) pagos++;
+  }
+  assert.ok(pagos <= Math.floor((LIMITES_ANIME.manualMinDia + LIMITES_ANIME.manualFolgaMin) / 24), `pagos hoje ${pagos}`);
+  assert.ok(ac.reservado > 0, 'o resto ficou na reserva');
   assert.equal(ac.historico?.length ?? ac.st.historico.length, 30, 'todos ficam no histórico');
 });
 

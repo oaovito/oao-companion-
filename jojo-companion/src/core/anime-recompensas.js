@@ -34,6 +34,21 @@ export const LIMITES_ANIME = Object.freeze({
   manualFolgaMin: 20,     // folga dessa conta
 });
 
+/**
+ * Rendimento decrescente (0.49.0, pedido do João em 29/11/2026): quanto mais animes ela já
+ * concluiu, menos cada episódio e cada bônus de anime rende. Fator = 1 / (1 + n / MEIA),
+ * nunca abaixo de PISO: com 10 animes concluídos rende metade; com 30, um quarto (o piso).
+ * Episódio novo nunca vale 0: o mínimo é 1 JOJOcoin (`comFator`). O anime não dá XP de nível
+ * (nunca deu), então não há ritmo de nível a mexer aqui.
+ */
+export const DECRESCIMO = Object.freeze({ meia: 10, piso: 0.25 });
+export function fatorAnimes(concluidos) {
+  const n = Math.max(0, Number(concluidos) || 0);
+  return Math.max(DECRESCIMO.piso, 1 / (1 + n / DECRESCIMO.meia));
+}
+/** Valor com o fator aplicado: arredonda e nunca fica abaixo de 1 (se o valor original não for 0). */
+export const comFator = (valor, fator) => (valor > 0 ? Math.max(1, Math.round(valor * fator)) : 0);
+
 /** Categoria da atividade pelo formato e pela duração (minutos) da AniList. */
 export function categoria(formato, duracaoMin) {
   const d = Number(duracaoMin) || 0;

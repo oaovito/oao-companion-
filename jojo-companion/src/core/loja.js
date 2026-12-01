@@ -28,11 +28,31 @@ export const NIVEL_MINIMO = Object.freeze({ acessivel: 1, comum: 1, incomum: 1, 
 
 const RECURSOS_ALTERNAVEIS = new Set(['aura', 'rastro', 'holofote']);
 
+/**
+ * Inflação (0.49.0, pedido do João em 29/11/2026: "os preços das coisas devem acompanhar a
+ * quantidade de JOJOcoins que a usuária tem"). O índice de preços segue a riqueza dela:
+ * alvo = raiz(saldo / REF), entre 1 e MAX. Subir é na hora (o preço acompanha o saldo); descer
+ * é devagar (no máximo QUEDA_DIA por dia), então gastar tudo e comprar barato logo depois
+ * não funciona. O índice multiplica o preço de tabela (`preco`) e as recompensas de missão,
+ * que acompanham os preços; o resto do ganho não muda (o anime até rende menos, ver
+ * anime-recompensas.js). Docs: docs/LOJA.md → "Inflação".
+ */
+export const INFLACAO = Object.freeze({ ref: 4000, max: 4, quedaDia: 0.05 });
+const arred = (n) => (n < 100 ? Math.max(5, Math.round(n / 5) * 5) : n < 1000 ? Math.round(n / 10) * 10 : Math.round(n / 50) * 50);
+/** Índice-alvo para um saldo (1 até REF; dobra a cada 4× o saldo; teto MAX). */
+export function alvoInflacao(saldo) {
+  const s = Math.max(0, Number(saldo) || 0);
+  return Math.min(INFLACAO.max, Math.max(1, Math.sqrt(s / INFLACAO.ref)));
+}
+/** Preço com inflação, arredondado como a tabela (múltiplos de 5, 10 ou 50). */
+export const precoInflacionado = (base, indice = 1) => (indice <= 1 ? base : arred(base * indice));
+
 export function lojaVazia() {
   return {
     version: VERSAO_LOJA, saldo: 0, ganhoTotal: 0, gastoTotal: 0, ultimaSeq: 0,
     dia: { dia: null, ganho: 0 }, inventario: {}, ativos: { decor: { esquerda: null, direita: null, fundo: null }, aura: false, rastro: false, holofote: false },
     buffs: [], escudos: 0, cooldowns: {}, tx: {}, txOrdem: [], creditos: {}, creditosOrdem: [], historico: [], pendentes: [], marcos: {}, destaque: null,
+    inflacao: { indice: 1, dia: null },
   };
 }
 
@@ -80,7 +100,9 @@ export function migrarLoja(valor) {
     st = m.up(st); versao = m.para;
   }
   const base = lojaVazia();
-  return { ...base, ...st, dia: { ...base.dia, ...st.dia }, ativos: { ...base.ativos, ...st.ativos, decor: { ...base.ativos.decor, ...st.ativos?.decor } } };
+  const inflacao = { ...base.inflacao, ...st.inflacao };
+  if (!(Number.isFinite(inflacao.indice) && inflacao.indice >= 1 && inflacao.indice <= INFLACAO.max)) inflacao.indice = 1;
+  return { ...base, ...st, inflacao, dia: { ...base.dia, ...st.dia }, ativos: { ...base.ativos, ...st.ativos, decor: { ...base.ativos.decor, ...st.ativos?.decor } } };
 }
 
 /** Rollback de uma versão para outra anterior (usado pelo script de reversão). */
@@ -162,6 +184,7 @@ export class Loja {
         st.saldo += n; st.ganhoTotal += n; st.dia.ganho += n; total += n;
         this._registrar(st, { tipo: 'ganho', valor: n, origem: String(ev.label || ev.source || '').slice(0, 80), seq: ev.sequence });
       }
+      this._inflar(st);
       return total;
     });
   }
@@ -188,6 +211,7 @@ export class Loja {
         st.saldo += n; st.ganhoTotal += n; st.dia.ganho += n;
         this._registrar(st, { tipo: 'ganho', valor: n, origem: String(rotulo || origem).slice(0, 80), credito: id });
       }
+      this._inflar(st);
       return { ok: true, creditado: n, saldo: st.saldo };
     });
   }
@@ -209,6 +233,37 @@ export class Loja {
       if (n > 0) { st.saldo -= n; this._registrar(st, { tipo: 'estorno', valor: n, origem: String(motivo || 'Correção').slice(0, 80), credito: id }); }
       return { ok: true, estornado: n, saldo: st.saldo };
     });
+  }
+
+  // ------------------------------------------------------------------ inflação
+
+  /** Índice de preços agora (sem gravar): o maior entre o guardado (que cai devagar) e o alvo do saldo. */
+  indice(agora = this.now()) {
+    const inf = this.st.inflacao || { indice: 1, dia: null };
+    const hoje = this.dia(agora);
+    let guardado = inf.indice || 1;
+    if (inf.dia && inf.dia !== hoje) {
+      const dias = Math.max(0, Math.round((Date.parse(hoje) - Date.parse(inf.dia)) / 86400e3));
+      guardado = Math.max(1, guardado * (1 - INFLACAO.quedaDia) ** dias);
+    }
+    return Math.round(Math.max(guardado, alvoInflacao(this.st.saldo)) * 1000) / 1000;
+  }
+
+  /** Grava o índice (chamado em cada ganho e compra, na mesma gravação). */
+  _inflar(st) {
+    st.inflacao = { indice: this.indice(), dia: this.dia(this.now()) };
+  }
+
+  /** Preço de agora de um item (tabela × inflação). */
+  preco(id) {
+    const it = itemDoCatalogo(id);
+    return it ? precoInflacionado(it.preco, this.indice()) : null;
+  }
+
+  /** JOJOcoins que ainda cabem hoje no teto do dia. */
+  restanteHoje(agora = this.now()) {
+    const d = this.dia(agora);
+    return Math.max(0, LOJA_LIMITES.tetoDia - (this.st.dia.dia === d ? this.st.dia.ganho : 0));
   }
 
   // ------------------------------------------------------------------ consultas
@@ -245,7 +300,7 @@ export class Loja {
     if (!it.consumivel && this.possui(id)) return 'possui';
     if (it.consumivel && this.qtd(id) + qtd > it.maxEstoque) return 'estoque';
     if (nivel < (NIVEL_MINIMO[it.raridade] || 1)) return 'nivel';
-    if (this.st.saldo < it.preco * qtd) return 'saldo';
+    if (this.st.saldo < this.preco(id) * qtd) return 'saldo';
     return null;
   }
 
@@ -259,10 +314,12 @@ export class Loja {
     if (typeof txId !== 'string' || !txId || txId.length > 120) throw new Error('Transação sem identificador.');
     if (this.st.tx[txId]) return { ...this.st.tx[txId], repetida: true };
     const motivo = this.bloqueio(id, { qtd, nivel });
-    if (motivo) return { ok: false, motivo, saldo: this.st.saldo, preco: itemDoCatalogo(id)?.preco ?? null };
+    if (motivo) return { ok: false, motivo, saldo: this.st.saldo, preco: this.preco(id) };
     const it = itemDoCatalogo(id);
+    const unitario = this.preco(id);
     return this._mutar((st) => {
-      const custo = it.preco * qtd;
+      this._inflar(st);
+      const custo = unitario * qtd;
       st.saldo -= custo; st.gastoTotal += custo;
       const e = st.inventario[id] ||= { qtd: 0, compradoEm: this.now(), usados: 0 };
       if (it.consumivel) e.qtd += qtd; else { e.qtd = 1; e.permanente = true; }
@@ -376,7 +433,8 @@ export class Loja {
   resumo(agora = this.now()) {
     const st = this.st;
     return {
-      moeda: NOME_MOEDA, saldo: st.saldo, ganhoTotal: st.ganhoTotal, gastoTotal: st.gastoTotal, ganhoHoje: st.dia.dia === this.dia(agora) ? st.dia.ganho : 0, tetoDia: LOJA_LIMITES.tetoDia,
+      moeda: NOME_MOEDA, saldo: st.saldo, inflacao: this.indice(agora),
+      precos: Object.fromEntries(ITENS.map((it) => [it.id, precoInflacionado(it.preco, this.indice(agora))])), ganhoTotal: st.ganhoTotal, gastoTotal: st.gastoTotal, ganhoHoje: st.dia.dia === this.dia(agora) ? st.dia.ganho : 0, tetoDia: LOJA_LIMITES.tetoDia,
       inventario: Object.fromEntries(Object.entries(st.inventario).map(([k, v]) => [k, { ...v }])),
       ativos: structuredClone(st.ativos), buffs: st.buffs.filter((b) => b.ate > agora).map((b) => ({ ...b })), escudos: st.escudos,
       cooldowns: Object.fromEntries(Object.entries(st.cooldowns).filter(([, v]) => v > agora)), marcos: { ...st.marcos },
