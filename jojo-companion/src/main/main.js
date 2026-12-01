@@ -7,7 +7,7 @@ import { fullCatalog } from '../core/catalog/load.js';
 import { visuaisComAnimacao } from '../core/visual-nivel.js';
 import { montarAnimacoes } from '../core/conjunto-animacoes.js';
 import { espacoDasPalavras } from '../renderer/shared/palavras-desenho.js';
-import { app, screen, powerMonitor, ipcMain, globalShortcut, dialog, shell, BrowserWindow, net, safeStorage, utilityProcess } from 'electron';
+import { app, screen, powerMonitor, ipcMain, globalShortcut, dialog, shell, BrowserWindow, net, safeStorage, utilityProcess, nativeTheme } from 'electron';
 import QRCode from 'qrcode';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -53,6 +53,8 @@ import { createNeedsService } from './needs-service.js';
 import { createRpgService } from './rpg-service.js';
 import { CredentialVault } from './credential-vault.js';
 import { requireWindows } from './windows-only.js';
+import { criarTema } from './tema.js';
+import { montarDesbloqueados } from '../core/desbloqueados.js';
 
 requireWindows();
 
@@ -125,6 +127,11 @@ function main() {
   const userData = app.getPath('userData');
   const log = createLogger(path.join(userData, 'logs'), { echo: TEST || !app.isPackaged });
   const store = new SettingsStore(userData, { log });
+  // Modo escuro (padrão) / claro em todas as janelas comuns.
+  const cssEscuro = (() => { let c = null; return () => (c ??= fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../renderer/shared/tema-escuro.css'), 'utf8')); })();
+  const temaApp = criarTema({ getTema: () => store.get().tema, css: cssEscuro, nativeTheme });
+  app.on('browser-window-created', (_e, win) => temaApp.registrar(win));
+  app.whenReady().then(() => temaApp.aplicarTodas()).catch(() => {});
   // Perfil de personalidade: arquivo separado, editável (personality.json).
   const personality = new SettingsStore(userData, {
     log,
@@ -505,6 +512,25 @@ function main() {
       companion.conversations.setViewing(c.id, true);
       return appState();
     });
+    // Aba Desbloqueados (0.49.0): tudo o que ela já liberou; anime concluído toca e veste daqui.
+    const desbloqueados = () => {
+      const nivel = companion.progress.nivel;
+      return montarDesbloqueados({
+        nivel, niveis: companion.progress.data.niveis,
+        visuais: companion._refs ? visualSnapshot(store.get().visualNivel, companion._refs, nivel) : null,
+        colecao: { ...companion.progress.snapshot(new Date()), animacoes: companion.animacoesLiberadas() },
+        inventario: companion.loja?.st?.inventario || null,
+        titulosRpg: companion.rpg?.motor?.st?.titulos || [],
+        animes: companion.animeConcluidos?.() || [],
+      });
+    };
+    ipcMain.handle('desbloqueados:request', (e, req) => {
+      if (!fromApp(e) || !req || typeof req !== 'object') return null;
+      const id = typeof req.id === 'string' && /^ac\d{1,9}$/.test(req.id) ? req.id : null;
+      if (req.action === 'tocar' && id) return { r: companion.animeTocarConcluido(id, { source: 'central' }), lista: desbloqueados() };
+      if (req.action === 'vestir' && (id || req.id === null)) return { r: companion.animeVestirConcluido(req.id === null ? null : id), lista: desbloqueados() };
+      return { lista: desbloqueados() };
+    });
     ipcMain.handle('app:visuais-vistos', (e) => {
       if (!fromApp(e)) return null;
       companion.marcarVisuaisVistos();
@@ -569,6 +595,7 @@ function main() {
       app.on('before-quit', () => discordGuard.close());
       discordGuard.apply();
     }
+    ipcMain.on('settings:tutorial', (e, id) => { if (fromSettings(e)) companion.abrirTutorialFuncao(typeof id === 'string' ? id.slice(0, 40) : null); });
     ipcMain.on('settings:discord-extension', (e) => { if (fromSettings(e) && discordGuard?.extensionDir) shell.openPath(discordGuard.extensionDir); });
     // Mensagens programadas no WhatsApp: processo isolado, sessão e agenda só neste PC.
     const whatsappWin = new WhatsAppWindow({
@@ -655,6 +682,7 @@ function main() {
       if (changed.includes('startWithWindows')) applyAutostart();
       if (changed.includes('desktopShortcut')) garantirAtalho({ app, shell, log, preference: s.desktopShortcut });
       if (changed.includes('reduceMotion')) applyReducedMotion();
+      if (changed.includes('tema')) temaApp.aplicarTodas();
       if (changed.includes('webSearch')) {
         appWin.send('app:update', appState());
         companion._applyLayout(true);
@@ -679,6 +707,8 @@ function main() {
       const prim = screen.getPrimaryDisplay().id;
       return {
         settings: store.get(),
+        // Tutoriais (0.49.0): cada função do tutorial com um botão de começar nas Configurações.
+        tutoriais: (companion.tutorialData?.funcoes || []).map((f) => ({ id: f.id, titulo: f.titulo, grupo: f.grupo, vista: !!companion.tutorial?.st?.vistas?.includes(f.id) })),
         personality: personality.get(),
         personalityFile: personality.file,
         defaults: DEFAULTS,

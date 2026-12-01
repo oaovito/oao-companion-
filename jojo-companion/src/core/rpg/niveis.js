@@ -1,9 +1,9 @@
-// Recompensas FUNCIONAIS dos 200 níveis (0.48). Elas somam às recompensas
+// Recompensas FUNCIONAIS dos 400 níveis (0.48; 0.49.0 dobrou o máximo de 200 para 400). Elas somam às recompensas
 // visuais que já existem (título, visual de nível, memes BR, jogos, shows):
 // nada aqui substitui ou esconde um visual. Todo nível dá pelo menos 1 ponto
 // de atributo; marcos dão habilidade, JOJOcoins, espaços de artefato,
 // desbloqueios de região/especialização/habilidade e títulos de marco.
-// Depois do 200: níveis de Paragon (infinitos) e Estrelas de Prestígio,
+// Depois do 400: níveis de Paragon (infinitos) e Estrelas de Prestígio,
 // sem apagar nada (o prestígio só soma).
 
 import { REGIOES } from './mundo.js';
@@ -11,19 +11,21 @@ import { ESPECIALIZACOES } from './especializacoes.js';
 import { HABILIDADES } from './habilidades.js';
 import { MINIJOGOS_EXTRA } from './minijogos.js';
 
-export const NIVEL_MAX = 200;
+export const NIVEL_MAX = 400;
 
 const MARCOS = Object.freeze({
   10: 'Calouro do Recife', 25: 'Tubarão de Respeito', 50: 'Predador Veterano', 75: 'Terror do Desktop', 100: 'Centurião Abissal',
   125: 'Mestre das Marés', 150: 'Soberano do Recife', 175: 'Titã das Profundezas', 200: 'Lenda Viva do Aquário',
+  225: 'Arauto da Fossa Abissal', 250: 'Imperador dos Sete Mares', 275: 'Guardião do Abismo Eterno', 300: 'Leviatã Desperto',
+  325: 'Senhor das Correntes', 350: 'Monarca da Maré Negra', 375: 'Deus Menor das Profundezas', 400: 'Megalodon Imortal',
 });
 
 /** Espaços de artefato equipado por nível. */
-export const slotsArtefato = (nivel) => 2 + (nivel >= 20) + (nivel >= 60) + (nivel >= 100) + (nivel >= 150);
+export const slotsArtefato = (nivel) => 2 + (nivel >= 20) + (nivel >= 60) + (nivel >= 100) + (nivel >= 150) + (nivel >= 300);
 /** Expedições simultâneas: 1, e 2 a partir do 90. */
 export const expedicoesSimultaneas = (nivel) => (nivel >= 90 ? 2 : 1);
 
-/** Recompensa funcional do nível n (2..200). Pura e determinística. */
+/** Recompensa funcional do nível n (2..400). Pura e determinística. */
 export function recompensaDoNivel(n) {
   if (!Number.isInteger(n) || n < 2 || n > NIVEL_MAX) return null;
   const r = { nivel: n, pontosAtributo: 1, pontosHabilidade: 0, moedas: 10 + 2 * n, desbloqueios: [], titulo: null, slotArtefato: false };
@@ -52,7 +54,7 @@ const DESBLOQUEIOS_FIXOS = Object.freeze({
 
 // ---------------------------------------------------------------- endgame
 
-/** XP (escala atual) para cada nível de Paragon depois do 200: o mesmo passo do 199→200. */
+/** XP (escala atual) para cada nível de Paragon depois do 400: o mesmo passo do 399→400. */
 export function passoParagon(threshold) {
   return Math.max(1, threshold(NIVEL_MAX) - threshold(NIVEL_MAX - 1));
 }

@@ -27,14 +27,15 @@ function prog({ state = null, inicio = '2026-11-16T10:00:00', data = DATA } = {}
   return { p, passar, dia, ganhar, bonus, salvos };
 }
 
-test('títulos: 200 níveis, cada um com nome próprio e referência de cultura pop', () => {
-  assert.ok(DATA.niveis.length >= 200);
+test('títulos: 400 níveis (0.49.0 dobrou o máximo), cada um com nome próprio e referência de cultura pop', () => {
+  assert.equal(DATA.niveis.length, 400);
   assert.equal(new Set(DATA.niveis).size, DATA.niveis.length, 'nenhum título repetido');
   assert.ok(DATA.niveis.every((n) => typeof n === 'string' && n.trim() === n && n.length > 0 && n.length <= 40));
   assert.ok(DATA.niveis.every((n) => !/Patamar/.test(n)), 'acabou o "Megalodon — Patamar N"');
   assert.deepEqual(DATA.referencias.map((r) => r.titulo), DATA.niveis, 'uma referência por título');
   assert.equal(DATA.niveis[9], 'Megatubarão');
-  assert.equal(DATA.niveis.at(-1), 'Tubarão (1975)');
+  assert.equal(DATA.niveis[199], 'Tubarão (1975)', 'os 200 primeiros não mudam');
+  assert.equal(DATA.niveis.at(-1), 'O Velho e o Mar');
 });
 
 test('escala ×10: mesma constante nas telas e na progressão; limiares da 0.47.0 ×10 em todos os níveis', () => {
@@ -48,6 +49,8 @@ test('escala ×10: mesma constante nas telas e na progressão; limiares da 0.47.
   assert.equal(DATA.curve.capFromLevel, undefined, 'sem teto que mude a curva');
   assert.equal(p.threshold(50), 1037400, 'o nível 50 da 0.47.0 (103.740) ×10');
   assert.equal(p.threshold(200), 22007400);
+  // Dobrar o máximo não facilita: cada nível novo custa mais que o anterior.
+  for (let l = 201; l <= 400; l++) assert.ok(p.threshold(l) - p.threshold(l - 1) > p.threshold(l - 1) - p.threshold(l - 2), `nível ${l}`);
 });
 
 test('migração: o XP já ganho vira ×10 uma vez só e ela continua no mesmo nível', () => {

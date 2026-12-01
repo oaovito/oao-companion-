@@ -9,6 +9,7 @@
 
 import { fantasiaInteira } from './memes-br.js';
 import { TUBARAO, PEITORAL, PELVICA, OLHO, OURO } from './moeda-arte.js';
+import { LOOKS_2, LOOKS_LENDARIOS_2, OBJETOS_2, DECOR_2, DECOR_LENDARIOS_2, DECORACOES_LADO_2, PELES_2 } from './loja-expansao.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const circ = (cx, cy, r) => `M${r1(cx - r)},${r1(cy)} a${r1(r)},${r1(r)} 0 1,0 ${r1(2 * r)},0 a${r1(r)},${r1(r)} 0 1,0 ${r1(-2 * r)},0 Z`;
@@ -305,6 +306,11 @@ export const DECOR = {
     ['tronoBracos', '#c9a227', 'M26,120 L52,120 L52,130 L26,130 Z M128,120 L154,120 L154,130 L128,130 Z']] },
 };
 
+// Segunda leva (0.49.0): mesmos formatos, mesmas regras de desenho.
+Object.assign(LOOKS, LOOKS_2, LOOKS_LENDARIOS_2);
+Object.assign(OBJETOS, OBJETOS_2);
+Object.assign(DECOR, DECOR_2, DECOR_LENDARIOS_2);
+
 /** Extensão de cada lado (px do rig) ocupada pelas decorações: a janela cresce o necessário. */
 export function espacoDecor(ids) {
   const out = { l: 0, r: 0, t: 0 };
@@ -312,7 +318,8 @@ export function espacoDecor(ids) {
     const d = DECOR[id];
     if (!d) continue;
     if (d.lado === 'esquerda') out.l = Math.max(out.l, 60);
-    if (d.lado === 'direita') out.r = Math.max(out.r, id === 'dc08' || id === 'dc12' ? 66 : 62);
+    if (d.lado === 'esquerda' && DECORACOES_LADO_2[id]) out.l = Math.max(out.l, DECORACOES_LADO_2[id]);
+    if (d.lado === 'direita') out.r = Math.max(out.r, DECORACOES_LADO_2[id] || (id === 'dc08' || id === 'dc12' ? 66 : 62));
     if (d.lado === 'fundo' && id === 'dc15') out.l = Math.max(out.l, 12);
   }
   return out;
@@ -394,7 +401,8 @@ export function rigComLoja(rig) {
   groups.unshift({ id: 'ljAura', showIf: 'ljAura', parts: AURA.map(([pid, fill, path, extra]) => ({ id: pid, fill, path, ...(extra || {}) })) });
   // Forma Megalodon: pele escura de tubarão antigo (paleta própria enquanto o canal está ligado).
   const costumes = { ...(rig.costumes || {}), peleMegalodon: { palette: { body: '#3b4a5a', bodyShade: '#2a3542', muscle: '#2a3542', cream: '#c9c2b0', nvCabecaPele: '#3b4a5a', nvBracos: '#3b4a5a', nvPernas: '#3b4a5a' } },
-    peleDourada: { palette: { body: '#e8b21f', bodyShade: '#b9850d', muscle: '#a67c00', cream: '#fff3b0', nvCabecaPele: '#e8b21f', nvBracos: '#e8b21f', nvPernas: '#e8b21f' } } };
+    peleDourada: { palette: { body: '#e8b21f', bodyShade: '#b9850d', muscle: '#a67c00', cream: '#fff3b0', nvCabecaPele: '#e8b21f', nvBracos: '#e8b21f', nvPernas: '#e8b21f' } },
+    ...Object.fromEntries(Object.entries(PELES_2).map(([k, palette]) => [k, { palette }])) };
   return { ...rig, groups, costumes };
 }
 

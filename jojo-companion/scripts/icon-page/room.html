@@ -47,7 +47,7 @@ const MOVIMENTO = [
   { nvAura: 1.06, nvMoscaX: 7, nvMoscaY: 5, nvBolhas: -14, nvSuor: 12, nvBaba: 1.2, nvBarriga: 1.06, nvPapada: 3.4, nvBrilho: 1.15, nvBrilho2: 1.15 },
   { nvAura: 0.95, nvMoscaX: -7, nvMoscaY: -5, nvBolhas: 0, nvSuor: 0, nvBaba: 1, nvBarriga: 0.95, nvPapada: -3.4, nvBrilho: 0.55, nvBrilho2: 0.55 },
 ];
-window.measure = async (rigJson, animJson, foodJson = { foods: [] }, niveis = null, { so = null } = {}) => {
+window.measure = async (rigJson, animJson, foodJson = { foods: [] }, niveis = null, { so = null, visuaisSo = null } = {}) => {
   const filtro = so ? new RegExp(so) : null;
   // Mesmo desenho do overlay: visuais de nível e o modelo do rebolado.
   const rigFull = rigComMonster(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(niveis ? rigComRebolado(rigComVisuais(rigJson, niveis)) : rigComRebolado(rigJson)))))))));
@@ -121,6 +121,21 @@ window.measure = async (rigJson, animJson, foodJson = { foods: [] }, niveis = nu
     out.visuais = {};
     const repouso = new Animator(animJson, { rng: () => 0.5 });
     for (const p of cat) {
+      const ctx = canvas();
+      const ch = canaisVisual({ pecas: { [p.parte]: p.id } }, niveis, 999) || {};
+      for (const mov of MOVIMENTO) for (const t of [0, 400, 800, 1200]) {
+        repouso.play('idle', 0, { restart: true });
+        rig.draw(ctx, { ...repouso.sample(t).pose, ...ch, ...mov, tgPinto: 22 }, { origin: { x: O, y: O }, scale: 1, facing: 1 });
+      }
+      out.visuais[p.id] = bbox(ctx, box);
+    }
+  }
+  // Medida parcial (scripts/anim-room-niveis.mjs): só o espaço parado dos visuais pedidos.
+  if (niveis && filtro && visuaisSo) {
+    const alvo = new RegExp(visuaisSo);
+    out.visuais = {};
+    const repouso = new Animator(animJson, { rng: () => 0.5 });
+    for (const p of gerarVisuais(niveis).filter((q) => alvo.test(q.id))) {
       const ctx = canvas();
       const ch = canaisVisual({ pecas: { [p.parte]: p.id } }, niveis, 999) || {};
       for (const mov of MOVIMENTO) for (const t of [0, 400, 800, 1200]) {

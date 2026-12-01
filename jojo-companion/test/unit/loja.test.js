@@ -22,12 +22,13 @@ const rico = (loja, n = 1e6) => { loja.st.saldo = n; loja.st.ganhoTotal = n; };
 
 // ---------------------------------------------------------------- catálogo
 
-test('catálogo: 150 itens com a distribuição pedida, ids únicos e nome oficial da moeda', () => {
+test('catálogo: 300 itens (duas levas) com a distribuição pedida, ids únicos e nome oficial da moeda', () => {
   assert.equal(NOME_MOEDA, 'JOJOcoins');
-  assert.equal(ITENS.length, 150);
-  assert.equal(new Set(ITENS.map((i) => i.id)).size, 150);
+  assert.equal(ITENS.length, 300);
+  assert.equal(new Set(ITENS.map((i) => i.id)).size, 300);
+  for (const it of ITENS) assert.ok(it.id.length <= 8, `id curto: ${it.id}`);
   const por = Object.fromEntries(CATEGORIAS.map((c) => [c.id, ITENS.filter((i) => i.tipo === c.id).length]));
-  assert.deepEqual(por, { visual: 30, comida: 20, objeto: 15, decoracao: 15, animacao: 15, poder: 15, atividade: 10, cuidado: 10, colecionavel: 10, lendario: 10 });
+  assert.deepEqual(por, { visual: 60, comida: 40, objeto: 30, decoracao: 30, animacao: 30, poder: 30, atividade: 20, cuidado: 20, colecionavel: 20, lendario: 20 });
   for (const it of ITENS) {
     assert.ok(it.nome && it.desc && it.fala, it.id);
     assert.ok(Number.isInteger(it.preco) && it.preco > 0, it.id);

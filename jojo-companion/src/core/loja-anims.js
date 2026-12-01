@@ -4,6 +4,8 @@
 // (companion.playCatalog e VarietyEngine conferem). Receitas em camadas como as
 // demais, com faixas próprias para o objeto (canais ljo*) e o braço que o segura.
 
+import { OBJ_ANIMS_2, ESP_ANIMS_2, CENAS_2, ROTEIROS_2 } from './loja-expansao.js';
+
 const L = (pts) => pts.map(([t, v, e]) => (e ? [t, v, e] : [t, v]));
 // Alterna a e b n vezes entre `de` e `ate`, repousando em `r` nas pontas.
 function vai(a, b, n, r = 0, de = 0.1, ate = 0.9) {
@@ -48,6 +50,7 @@ const OBJ = [
     faixas: { ...MAO_REPOUSO, ljoAbana: vai(-18, 18, 12) } },
   { id: 'ob15', nome: 'Anilha', dur: 5200, receita: { corpo: 'respira', rosto: 'focado', fx: ['suor'] },
     faixas: { legFR: L([[0, 6], [0.1, 8], [0.55, 8], [0.7, 120], [0.85, 120], [1, 6]]), elbowR: L([[0, 12], [0.1, 14], [0.55, 14], [0.7, 30], [0.85, 30], [1, 12]]), ljoGiro: L([[0, 0], [0.1, -40], [0.25, 40], [0.4, -40], [0.55, 0], [1, 0]]) } },
+  ...OBJ_ANIMS_2,
 ];
 
 /** Animações especiais (só o corpo do JoJo, receitas e faixas). */
@@ -70,6 +73,7 @@ const ESP = [
     legFL: L([[0, 6], [0.08, 92], [0.3, 92], [0.36, 22], [0.62, 22], [0.68, -20], [0.9, -20], [1, 6]]), elbowL: L([[0, 12], [0.08, 125], [0.3, 125], [0.36, -55], [0.62, -55], [0.68, -60], [0.9, -60], [1, 12]]),
     legFR: L([[0, 6], [0.08, 92], [0.3, 92], [0.36, 22], [0.62, 22], [0.68, -20], [0.9, -20], [1, 6]]), elbowR: L([[0, 12], [0.08, 125], [0.3, 125], [0.36, -55], [0.62, -55], [0.68, -60], [0.9, -60], [1, 12]]),
     squashX: L([[0, 1], [0.36, 1], [0.4, 1.12], [0.62, 1.12], [0.66, 1], [1, 1]]), scale: L([[0, 1], [0.08, 1.04], [0.9, 1.04], [1, 1]]) } },
+  ...ESP_ANIMS_2,
 ];
 
 // JOJOcoin girando na mão: achata até a borda e volta (n meias-voltas).
@@ -95,9 +99,10 @@ const CENAS = [
   // Compra: o JoJo pega a JOJOcoin, gira entre os dedos e comemora.
   { id: 'ljCompra', nome: 'Compra na loja', dur: 2600, receita: { corpo: 'pulinho', bracos: 'segura', rosto: 'sorriso', objeto: 'lj_moeda', fx: ['brilho'], repeticoes: 1 },
     faixas: { ljoMoedaGiro: GIRO_MOEDA(4) } },
+  ...CENAS_2,
 ];
 
-export const ROTEIROS = Object.freeze({ fotos: 'ljFotos', standup: 'ljStandup', treino: 'ljTreino', desfile: 'ljDesfile', karaoke: 'ljKaraoke', meditacao: 'ljMeditacao', cinema: 'ljCinema', ciencia: 'ljCiencia', festa: 'ljFesta', chuva: 'ljChuva', quiz: null, bolhas: null });
+export const ROTEIROS = Object.freeze({ fotos: 'ljFotos', standup: 'ljStandup', treino: 'ljTreino', desfile: 'ljDesfile', karaoke: 'ljKaraoke', meditacao: 'ljMeditacao', cinema: 'ljCinema', ciencia: 'ljCiencia', festa: 'ljFesta', chuva: 'ljChuva', quiz: null, bolhas: null, ...ROTEIROS_2 });
 
 // Cenas sem item: tocam por acontecimento da loja (compra, ganho de JOJOcoins, holofote) ou pelo roteiro comprado.
 const GATILHO_CENA = { ljCompra: 'compra', ljGanho: 'ganho', ljCampeao: 'holofote', ...Object.fromEntries(Object.entries(ROTEIROS).filter(([, v]) => v).map(([k, v]) => [v, `roteiro ${k}`])) };

@@ -22,8 +22,8 @@ const NIVEIS = PROG.referencias.length;
 const ANIMS = new Set([...loadJSON('assets/catalog/animacoes.json').itens.map((i) => i.id), ...CAT.filter((p) => p.meme).map((p) => p.anim)]);
 const PACOTES = new Set(loadJSON('assets/catalog/pacotes.json').reacoes.map((r) => r.id));
 
-test('regra irredutível: 200+ títulos, cada um de uma obra diferente (filme, anime, série, jogo ou cultura pop)', () => {
-  assert.ok(PROG.niveis.length >= 200);
+test('regra irredutível: 400 títulos, cada um de uma obra diferente (filme, anime, série, jogo ou cultura pop)', () => {
+  assert.equal(PROG.niveis.length, 400);
   assert.equal(PROG.referencias.length, PROG.niveis.length);
   assert.equal(new Set(PROG.niveis).size, PROG.niveis.length, 'títulos únicos');
   assert.equal(new Set(PROG.referencias.map((r) => r.obra)).size, PROG.referencias.length, 'nenhuma obra se repete');
@@ -109,7 +109,7 @@ test('regra irredutível: peça, fala e reação de cada nível são da referên
 test('progressão visual: o conjunto vestido melhora a cada nível', () => {
   const riqueza = (L) => Object.values(melhorConjunto(REF, L)).reduce((s, id) => {
     const p = CAT.find((x) => x.id === id);
-    return s + 1 + Math.min(2, Math.floor(p.t * 3)) + p.t;
+    return s + 1 + Math.min(2, Math.floor(p.t * 3)) + p.t + (p.prestigio || 0); // acima do 200: prestígio
   }, 0);
   for (let L = 2; L <= NIVEIS; L++) assert.ok(riqueza(L) > riqueza(L - 1), `nível ${L} precisa ser melhor que o ${L - 1}`);
   // Mais peças vestidas e acabamento (brilhos) no topo.

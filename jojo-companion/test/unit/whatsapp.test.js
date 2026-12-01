@@ -441,6 +441,6 @@ test('janela, registro e privacidade: campos sem "name", sessão local, processo
   assert.equal(pkg.dependencies['@whiskeysockets/baileys'], '7.0.0-rc14', 'versão fixa');
   assert.equal(pkg.dependencies.qrcode, '1.5.4');
   const tut = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/tutorial/pt-BR.json'), 'utf8'));
-  assert.equal(tut.versao, 2, 'conteúdo novo: quem já usava recebe o convite de novo');
+  assert.ok(tut.versao >= 2, 'conteúdo novo: quem já usava recebe o convite de novo');
   assert.deepEqual(tut.funcoes.find((f) => f.id === 'whatsapp').comandos, ['/whatsapp', '/agendar', '/agendados', '/cancelar']);
 });

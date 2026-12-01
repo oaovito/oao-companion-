@@ -4349,6 +4349,16 @@ export class Companion {
     return true;
   }
 
+  /** Configurações → Tutoriais: abre a conversa numa função (ou o tutorial inteiro, sem id). */
+  abrirTutorialFuncao(id) {
+    const t = this.tutorial;
+    if (!t) return false;
+    if (!id || !t.func?.(id)) return this.openTutorial();
+    if (!this.interaction) this.enterInteraction('tutorial');
+    this._tutorialShow(t.startOne(id));
+    return true;
+  }
+
   /** /tutorial e seus subcomandos. */
   _tutorialCommand(arg) {
     const t = this.tutorial;

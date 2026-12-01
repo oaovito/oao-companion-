@@ -3,6 +3,8 @@
 // ver `indiceValor`) convertido em tempo de obtenção numa sessão normal e depois em
 // JOJOcoins pela taxa auditada (`TAXA_HORA`, docs/LOJA.md). Puro e testável.
 
+import { ITENS_2 } from './loja-expansao.js';
+
 export const NOME_MOEDA = 'JOJOcoins';
 
 /**
@@ -303,7 +305,7 @@ function montar(item) {
   return Object.freeze({ ...item, categoria: item.tipo, indice, horas: Math.round(horas * 100) / 100, preco, raridade: raridade.id, consumivel, maxEstoque: consumivel ? 99 : 1, justificativa: justificativa(item.v), prefixo: PREFIXO_CAT[item.tipo] });
 }
 
-export const ITENS = Object.freeze([...VISUAIS, ...COMIDAS, ...OBJETOS, ...DECORACOES, ...ANIMACOES, ...PODERES, ...ATIVIDADES, ...CUIDADOS, ...COLECIONAVEIS, ...LENDARIOS].map(montar));
+export const ITENS = Object.freeze([...VISUAIS, ...COMIDAS, ...OBJETOS, ...DECORACOES, ...ANIMACOES, ...PODERES, ...ATIVIDADES, ...CUIDADOS, ...COLECIONAVEIS, ...LENDARIOS, ...ITENS_2].map(montar));
 export const ITEM_POR_ID = new Map(ITENS.map((it) => [it.id, it]));
 export const item = (id) => ITEM_POR_ID.get(id) || null;
 void CONSUMIVEL_PODER;

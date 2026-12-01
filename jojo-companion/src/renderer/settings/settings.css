@@ -88,3 +88,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .timerAtividade { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 0; border-bottom: 1px solid rgba(0,0,0,0.06); }
 .timerAtividade strong { min-width: 110px; }
 .timerAtividade input[type=number] { width: 64px; }
+
+/* Tutoriais (0.49.0) */
+.tutoriais h4 { margin: 10px 0 4px; font-size: 12px; color: #5a6788; }
+.tutoriais .buttons { flex-wrap: wrap; }

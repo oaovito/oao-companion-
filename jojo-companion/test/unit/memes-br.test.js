@@ -82,7 +82,7 @@ test('chat: a frase do meme toca a animação e o JoJo responde no personagem', 
 test('revisão no padrão da Tigresa: todo visual antigo tem fantasia completa e show próprio de 6,5 s', async () => {
   const { visuaisComAnimacao } = await import('../../src/core/visual-nivel.js');
   const pecas = CAT.filter((p) => !p.meme && p.id !== 'br01' && p.id !== 'br02');
-  assert.equal(pecas.length, 369);
+  assert.equal(pecas.length, 569, '369 antigos + 200 dos níveis 201–400 (0.49.0)');
   for (const p of pecas) {
     assert.ok(p.show, `${p.id} sem fantasia completa`);
     assert.ok(GESTOS_MEME.includes(p.show.gesto) && EFEITOS_MEME.includes(p.show.efeito), p.id);
@@ -91,7 +91,7 @@ test('revisão no padrão da Tigresa: todo visual antigo tem fantasia completa e
     assert.ok(f.baixo === null ? p.parte === 'bermuda' : SLOTS.BAIXOS[f.baixo], `${p.id}: parte de baixo`);
   }
   const todos = visuaisComAnimacao(REF);
-  assert.equal(todos.length, 469, '369 visuais + 50 memes BR + 50 jogos');
+  assert.equal(todos.length, 669, '569 visuais + 50 memes BR + 50 jogos');
   const A = comAnimacoesMemes(loadJSON('assets/animations/jojo.animations.json'), todos);
   const { Animator } = await import('../../src/renderer/shared/animator.js');
   const v = todos.find((p) => p.id === 'sp01');

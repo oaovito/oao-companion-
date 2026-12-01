@@ -192,3 +192,16 @@ button.ghost { background: transparent; }
 .an-opcao { display: block; font-size: 13px; margin: 3px 0; }
 .an-alertas { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .colecao .aviso { color: #a23b3b; font-size: 13px; }
+
+/* Desbloqueados (0.49.0) */
+.desb-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.desb-chip { padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: #f5f8fd; font-size: 12px; }
+.desb-chip.on { border-color: var(--accent); background: #e3edfb; }
+.desb-animes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.desb-anime { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.chipbtn.on { border-color: var(--accent); background: #e3edfb; }
+/* Missões do dia (0.49.0) */
+.missao { display: flex; align-items: center; gap: 8px; }
+.missao .dif { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); }
+.missao .dif.facil { background: #e8f5e9; } .missao .dif.media { background: #fff3cd; } .missao .dif.dificil { background: #fdecea; }
+.missao .moedas { margin-left: auto; font-weight: 600; }

@@ -1,6 +1,6 @@
 {
   "_notas": "Fonte única do tutorial. Cada função lista os comandos ('comandos') e as chaves de configuração ('configuracoes') que ensina; test/unit/tutorial.test.js falha se um comando do menu, um comando reconhecido ou uma configuração visível ficar sem função aqui. Cada passo tem 'texto' (na voz do JoJo, até 280 caracteres) e, quando há o que testar, 'tente' (exemplo real para digitar ou fazer) e 'espera' (o que faz o passo avançar sozinho: {comando}, {intent}, {config} ou {qualquer}). Sem 'espera', avança com \"próximo\". Sem som. 'versao' sobe a cada atualização que traz conteúdo novo: quem já usava recebe o convite de novo na primeira interação.",
-  "versao": 2,
+  "versao": 3,
   "textos": {
     "boasVindas": "Primeira vez aqui. Eu sou o {companion}: tubarão, fisiculturista e seu parceiro de estudo e treino. Vou te mostrar tudo em passos curtos, e você testa cada um. Escreve \"próximo\" pra começar. \"pular\", \"voltar\" e \"pausar\" também funcionam.",
     "convite": "Tem tutorial novo, {nome}. Eu mostro cada função em passos curtos e você testa na hora. Quando quiser: /tutorial. Sem pressa, eu não saio daqui.",
@@ -980,6 +980,82 @@
         },
         {
           "texto": "Nas Configurações, em Timers, você escolhe aparência, lugar, tamanho, transparência, animações, sugestões, XP e cada atividade. No Modo Trabalho e no foco o relógio fica mínimo e eu fico quieto."
+        }
+      ]
+    },
+    {
+      "id": "tema",
+      "titulo": "Modo escuro",
+      "grupo": "Configurações",
+      "comandos": [
+        "/config"
+      ],
+      "configuracoes": [
+        "tema"
+      ],
+      "passos": [
+        {
+          "texto": "As janelas do app abrem no modo escuro, que é o padrão. Se preferir claro, troca em Configurações, em \"Aparência\", no \"Tema das janelas\". Muda na hora, sem reiniciar.",
+          "tente": "/config",
+          "espera": {
+            "comando": "settings"
+          }
+        },
+        {
+          "texto": "O tema vale para a Central, as Configurações, a lista de tarefas e o WhatsApp. Eu continuo da mesma cor: tubarão não troca de pele por causa de tema."
+        }
+      ]
+    },
+    {
+      "id": "economia",
+      "titulo": "JOJOcoins, preços e inflação",
+      "grupo": "Mais",
+      "comandos": [],
+      "configuracoes": [],
+      "passos": [
+        {
+          "texto": "Os preços da loja acompanham o quanto você tem: quanto mais JOJOcoins guardadas, mais caro fica. Gastar ou passar uns dias sem juntar faz o preço voltar a cair aos poucos. O índice aparece no painel da loja.",
+          "tente": "abra a Loja de JOJOcoins na Central (ou escreva \"próximo\")"
+        },
+        {
+          "texto": "Anime rende menos quanto mais animes você já concluiu, e nenhum episódio vale zero: o que passa do limite do dia fica guardado na reserva e entra nos dias seguintes. Tem poder na loja que congela preço e dá desconto."
+        }
+      ]
+    },
+    {
+      "id": "missoes",
+      "titulo": "Missões diárias",
+      "grupo": "Mais",
+      "comandos": [
+        "/colecao"
+      ],
+      "configuracoes": [],
+      "passos": [
+        {
+          "texto": "Todo dia tem três missões: uma fácil, uma média e uma difícil, cada uma pagando JOJOcoins. Cumprindo as três, abre o Baú do Dia. Ficam em \"Coleção e jogos\", na Central.",
+          "tente": "/colecao",
+          "espera": {
+            "comando": "colecao"
+          }
+        },
+        {
+          "texto": "As missões contam o que você já faz: tarefa concluída, foco, água, episódio de anime, compra na loja. O XP de cada uma é o mesmo de sempre; o nível não fica mais fácil."
+        }
+      ]
+    },
+    {
+      "id": "desbloqueados",
+      "titulo": "Desbloqueados",
+      "grupo": "Mais",
+      "comandos": [],
+      "configuracoes": [],
+      "passos": [
+        {
+          "texto": "Tudo o que você já liberou fica num lugar só: títulos, visuais, animações, itens da loja, conquistas e os animes concluídos. Fica no botão \"Desbloqueados\" da Central.",
+          "tente": "abra Desbloqueados na Central (ou escreva \"próximo\")"
+        },
+        {
+          "texto": "Cada anime que você conclui libera um visual e uma comemoração só dele. Em Desbloqueados você toca a comemoração e me veste do anime até tirar. O nível máximo agora é 400."
         }
       ]
     }

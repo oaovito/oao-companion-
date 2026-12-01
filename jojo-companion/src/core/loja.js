@@ -246,7 +246,9 @@ export class Loja {
       const dias = Math.max(0, Math.round((Date.parse(hoje) - Date.parse(inf.dia)) / 86400e3));
       guardado = Math.max(1, guardado * (1 - INFLACAO.quedaDia) ** dias);
     }
-    return Math.round(Math.max(guardado, alvoInflacao(this.st.saldo)) * 1000) / 1000;
+    // Congela-Preços: enquanto vale, o saldo crescendo não puxa o índice para cima.
+    const alvo = this.mods(agora).congelaPrecos ? 1 : alvoInflacao(this.st.saldo);
+    return Math.round(Math.max(guardado, alvo) * 1000) / 1000;
   }
 
   /** Grava o índice (chamado em cada ganho e compra, na mesma gravação). */
@@ -257,7 +259,12 @@ export class Loja {
   /** Preço de agora de um item (tabela × inflação). */
   preco(id) {
     const it = itemDoCatalogo(id);
-    return it ? precoInflacionado(it.preco, this.indice()) : null;
+    return it ? this._precoAgora(it, this.indice(), this.mods()) : null;
+  }
+
+  /** Tabela × inflação × Cupom do Tubarão (desconto), nunca abaixo de 1. */
+  _precoAgora(it, indice, mods) {
+    return Math.max(1, Math.round(precoInflacionado(it.preco, indice) * (mods.desconto || 1)));
   }
 
   /** JOJOcoins que ainda cabem hoje no teto do dia. */
@@ -284,7 +291,7 @@ export class Loja {
     const m = {};
     for (const b of this.st.buffs) {
       if (b.ate <= agora) continue;
-      if (['fome', 'higiene'].includes(b.mod)) m[b.mod] = Math.min(m[b.mod] ?? 1, b.valor);
+      if (['fome', 'higiene', 'desconto', 'cooldown'].includes(b.mod)) m[b.mod] = Math.min(m[b.mod] ?? 1, b.valor);
       else if (b.mod === 'saude') m.saude = 1;
       else if (b.mod === 'humorMin') m.humorMin = Math.max(m.humorMin || 0, b.valor);
       else m[b.mod] = Math.max(m[b.mod] || 0, b.valor);
@@ -350,8 +357,9 @@ export class Loja {
       if (ef.mod) this._buff(st, { id: it.id, mod: ef.mod, valor: ef.valor, ate: agora + ef.horas * 3600e3 });
       if (ef.buff) { const p = itemDoCatalogo(ef.buff.id); this._buff(st, { id: p.id, mod: p.efeito.mod, valor: p.efeito.valor, ate: agora + ef.buff.horas * 3600e3 }); }
       if (ef.acao === 'escudo') st.escudos += 1;
+      if (ef.acao === 'escudo2') st.escudos += 2;
       if (ef.recurso === 'megalodon') st.megalodonAte = agora + (ef.minutos || 30) * 60e3;
-      const externo = it.tipo === 'comida' || it.tipo === 'cuidado' || (ef.acao && ef.acao !== 'escudo');
+      const externo = it.tipo === 'comida' || it.tipo === 'cuidado' || (ef.acao && ef.acao !== 'escudo' && ef.acao !== 'escudo2');
       if (externo) st.pendentes.push({ id: `loja:${txId}`, item: id, tipo: it.tipo, nome: it.nome, efeito: structuredClone(ef), at: agora });
       const resultado = { ok: true, id, txId, restante: e.qtd, pendente: externo ? `loja:${txId}` : null };
       this._lembrarTx(st, txId, resultado);
@@ -417,7 +425,7 @@ export class Loja {
     if (!it || !it.efeito.roteiro || !this.possui(id)) return { ok: false, motivo: 'naoPossui' };
     const agora = this.now(); const livre = this.st.cooldowns[id] || 0;
     if (livre > agora) return { ok: false, motivo: 'intervalo', livreEm: livre };
-    return this._mutar((st) => { st.cooldowns[id] = agora + (it.efeito.cooldownH || 1) * 3600e3; return { ok: true, roteiro: it.efeito.roteiro }; });
+    return this._mutar((st) => { st.cooldowns[id] = agora + (it.efeito.cooldownH || 1) * (this.mods(agora).cooldown || 1) * 3600e3; return { ok: true, roteiro: it.efeito.roteiro }; });
   }
 
   /** Marcos de coleção (dez colecionáveis = conquista). */
@@ -434,7 +442,7 @@ export class Loja {
     const st = this.st;
     return {
       moeda: NOME_MOEDA, saldo: st.saldo, inflacao: this.indice(agora),
-      precos: Object.fromEntries(ITENS.map((it) => [it.id, precoInflacionado(it.preco, this.indice(agora))])), ganhoTotal: st.ganhoTotal, gastoTotal: st.gastoTotal, ganhoHoje: st.dia.dia === this.dia(agora) ? st.dia.ganho : 0, tetoDia: LOJA_LIMITES.tetoDia,
+      precos: Object.fromEntries(ITENS.map((it) => [it.id, this._precoAgora(it, this.indice(agora), this.mods(agora))])), ganhoTotal: st.ganhoTotal, gastoTotal: st.gastoTotal, ganhoHoje: st.dia.dia === this.dia(agora) ? st.dia.ganho : 0, tetoDia: LOJA_LIMITES.tetoDia,
       inventario: Object.fromEntries(Object.entries(st.inventario).map(([k, v]) => [k, { ...v }])),
       ativos: structuredClone(st.ativos), buffs: st.buffs.filter((b) => b.ate > agora).map((b) => ({ ...b })), escudos: st.escudos,
       cooldowns: Object.fromEntries(Object.entries(st.cooldowns).filter(([, v]) => v > agora)), marcos: { ...st.marcos },

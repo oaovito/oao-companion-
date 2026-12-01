@@ -11,6 +11,7 @@ export const SETTINGS_VERSION = 6;
 
 export const DEFAULTS = Object.freeze({
   version: SETTINGS_VERSION,
+  tema: 'escuro',               // escuro (padrão desde a 0.49.0) | claro — janelas do app
   size: 1.0,                    // escala do JoJo (0.6 – 1.8)
   preferredDisplay: 'auto',     // id do monitor ou 'auto'
   allowDisplaySwitch: true,     // pode passear/fugir para outros monitores
@@ -174,6 +175,7 @@ const RANGES = {
 };
 
 const ENUMS = {
+  tema: ['escuro', 'claro'],
   desktopShortcut: ['auto', 'show', 'hide'],
   speechFrequency: ['off', 'rare', 'normal', 'often'],
   fullscreenBehavior: ['hide', 'hideAll'],

@@ -48,6 +48,7 @@ function render(i) {
     o.textContent = FMT[o.dataset.fmt](s[o.dataset.for]);
   }
   renderDiscord(i);
+  renderTutoriais(i);
   renderLocalizacao(i);
   renderVirais(s);
   renderTimers(s);
@@ -70,6 +71,32 @@ function render(i) {
     notice.classList.remove('hidden');
   }
 }
+
+// ---------------- Tutoriais (0.49.0): um botão por função, agrupados como no tutorial
+let tutoriaisAssinatura = '';
+function renderTutoriais(i) {
+  const box = document.getElementById('tutoriaisLista');
+  const lista = i.tutoriais || [];
+  const assinatura = lista.map((t) => `${t.id}:${t.vista ? 1 : 0}`).join(',');
+  if (!box || assinatura === tutoriaisAssinatura) return;
+  tutoriaisAssinatura = assinatura;
+  box.replaceChildren();
+  const grupos = new Map();
+  for (const t of lista) { if (!grupos.has(t.grupo)) grupos.set(t.grupo, []); grupos.get(t.grupo).push(t); }
+  for (const [grupo, itens] of grupos) {
+    const h = document.createElement('h4'); h.textContent = grupo; box.append(h);
+    const row = document.createElement('div'); row.className = 'buttons';
+    for (const t of itens) {
+      const b = document.createElement('button'); b.type = 'button';
+      b.textContent = `${t.vista ? '✓ ' : ''}${t.titulo}`;
+      b.title = t.vista ? 'Já visto: clique para ver de novo' : 'Começar este tutorial';
+      b.addEventListener('click', () => api.tutorial(t.id));
+      row.append(b);
+    }
+    box.append(row);
+  }
+}
+document.getElementById('tutorialCompleto')?.addEventListener('click', () => api.tutorial(null));
 
 // ---------------- Localização e clima (0.47.7): estado sem coordenadas
 const CLIMA_TXT = { chuva: 'chovendo', tempestade: 'tempestade', neve: 'nevando', frio: 'frio', calor: 'calor' };

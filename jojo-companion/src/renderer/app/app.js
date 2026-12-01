@@ -7,6 +7,7 @@ import { CareView } from '../shared/care-view.js';
 import { LojaView, animarMoeda } from '../shared/loja-view.js';
 import { AnimeView } from '../shared/anime-view.js';
 import { RpgView } from '../shared/rpg-view.js';
+import { DesbloqueadosView } from '../shared/desbloqueados-view.js';
 import { filterCommands } from '../shared/command-filter.js';
 const api = window.appApi;
 const $ = (id) => document.getElementById(id);
@@ -29,6 +30,8 @@ const lojaView = new LojaView($('loja'), api);
 const animeView = new AnimeView($('animes'), api);
 let showingAnimes = false;
 const rpgView = new RpgView($('aventura'), api);
+let showingDesbloqueados = false;
+const desbloqueadosView = new DesbloqueadosView($('desbloqueados'), api);
 const careView = new CareView($('cuidados'), api, s => xpView.render(s, { quiet: st?.trabalho || st?.foco }));
 
 function chip(el, status, label) {
@@ -108,6 +111,8 @@ function render(s) {
   else lojaView.fechar();
   $('aventura').classList.toggle('hidden', !showingAventura);
   if (showingAventura) { $('convTitle').textContent = 'Aventura'; chip($('convStatus'), 'idle', ''); rpgView.refresh(); }
+  $('desbloqueados').classList.toggle('hidden', !showingDesbloqueados);
+  if (showingDesbloqueados) { $('convTitle').textContent = 'Desbloqueados'; chip($('convStatus'), 'idle', ''); }
   xpView.render(s.colecao, { quiet: s.trabalho || s.foco, animations: s.todo?.settings.animations !== false });
 }
 
@@ -123,7 +128,7 @@ function el(tag, cls, text) {
 function renderColecao() {
   const box = $('colecao');
   box.classList.toggle('hidden', !showingColecao);
-  const painel = showingColecao || showingGuarda || showingTarefas || showingDarkest || showingCuidados || showingLoja || showingAventura;
+  const painel = showingColecao || showingGuarda || showingTarefas || showingDarkest || showingCuidados || showingLoja || showingAventura || showingDesbloqueados;
   for (const id of ['log', 'form', 'convDetail']) $(id).classList.toggle('hidden', painel || (id === 'convDetail' && $('convDetail').classList.contains('hidden')));
   if (!showingColecao || !st || !st.colecao) return;
   const c = st.colecao;
@@ -158,7 +163,17 @@ function renderColecao() {
   jogos.append(jr);
   const miss = el('div', 'card');
   miss.append(el('h3', null, 'Missões de hoje (opcionais)'));
-  for (const m of c.missoes) miss.append(el('p', m.ok ? 'ok' : 'muted', `${m.ok ? '✓' : '○'} ${m.txt}`));
+  const DIF = { facil: 'Fácil', media: 'Média', dificil: 'Difícil' };
+  for (const m of c.missoes) {
+    const linha = el('p', `missao ${m.ok ? 'ok' : 'muted'}`);
+    linha.append(el('span', null, m.ok ? '✓' : '○'));
+    if (m.dificuldade) linha.append(el('span', `dif ${m.dificuldade}`, DIF[m.dificuldade] || m.dificuldade));
+    linha.append(el('span', null, m.txt));
+    if (m.moedas) linha.append(el('span', 'moedas', `${m.moedas} JOJOcoins`));
+    miss.append(linha);
+  }
+  const md = c.missoesDia;
+  if (md) miss.append(el('p', md.bau ? 'ok' : 'muted', `${md.bau ? '🎁 Baú do Dia aberto' : '🎁 Baú do Dia'}: ${md.bauMoedas} JOJOcoins ao cumprir as três${md.sequencia ? ` · ${md.sequencia} dia(s) seguidos com tudo cumprido` : ''}`));
   const conq = el('div', 'card');
   conq.append(el('h3', null, `Conquistas (${c.conquistas.filter((q) => q.ok).length}/${c.conquistas.length})`));
   const grid = el('div', 'grid');
@@ -566,4 +581,12 @@ api.onLojaUpdate((s) => {
   const novo = s?.loja?.saldo;
   if (Number.isInteger(novo)) { if (saldoLoja != null && novo !== saldoLoja) animarMoeda($('lojaBtn'), saldoLoja, novo, { px: 16 }); saldoLoja = novo; }
   if (showingLoja && s?.loja) lojaView.atualizar(s.loja);
+});
+
+// ---------------- desbloqueados (0.49.0): qualquer outro botão da barra lateral fecha
+$('side').addEventListener('click', (e) => { const b = e.target.closest('button, .item'); if (b && b.id !== 'desbloqueadosBtn' && showingDesbloqueados) { showingDesbloqueados = false; $('desbloqueados').classList.add('hidden'); } }, true);
+$('desbloqueadosBtn').addEventListener('click', async () => {
+  showingDesbloqueados = !showingDesbloqueados; showingLoja = false; showingAnimes = false; showingAventura = false; showingCuidados = false; showingDarkest = false; showingTarefas = false; showingGuarda = false; showingColecao = false;
+  render(await api.state());
+  if (showingDesbloqueados) await desbloqueadosView.abrir();
 });

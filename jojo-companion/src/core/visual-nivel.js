@@ -64,9 +64,10 @@ export function gerarVisuais(dados) {
   for (let nivel = 2; nivel <= total; nivel++) {
     const r = referencias[nivel - 1];
     if (!r || !PARTES.has(r.parte)) continue;
-    const t = (nivel - 2) / Math.max(1, total - 2);
+    // `t` segue a escala dos 200 primeiros níveis (o desenho deles não muda com a 0.49.0); acima, fica no máximo.
+    const t = Math.min(1, (nivel - 2) / 198);
     const [a, b, g] = r.cores;
-    out.push({ id: `nv${id3(nivel)}`, nivel, parte: r.parte, forma: r.forma, t, titulo: r.titulo, obra: r.obra, tipo: r.tipo, nome: r.peca, fala: r.fala, anim: r.anim || null, reacao: r.reacao || null, cores: { a, b, g }, transforma: r.transforma || null });
+    out.push({ id: `nv${id3(nivel)}`, nivel, parte: r.parte, forma: r.forma, t, ...(nivel > 200 ? { prestigio: (nivel - 200) / 200 } : {}), titulo: r.titulo, obra: r.obra, tipo: r.tipo, nome: r.peca, fala: r.fala, anim: r.anim || null, reacao: r.reacao || null, cores: { a, b, g }, transforma: r.transforma || null });
   }
   // Extras (20 de South Park, 50 de memes do Twitter, 100 de anime): liberados junto com o nível
   // indicado, depois da peça do nível. Id pelo prefixo e pela ordem dentro da coleção.
@@ -77,7 +78,7 @@ export function gerarVisuais(dados) {
     const n = contagem[pre] = (contagem[pre] || 0) + 1;
     if (!PARTES.has(x.parte) || !(x.nivel >= 2 && x.nivel <= total)) continue;
     const [a, b, g] = x.cores;
-    out.push({ id: `${pre}${String(n).padStart(CASAS[pre] || 2, '0')}`, nivel: x.nivel, parte: x.parte, forma: x.forma, t: (x.nivel - 2) / Math.max(1, total - 2), titulo: x.titulo, obra: x.obra, colecao: x.colecao || x.obra, tipo: x.tipo, nome: x.peca, fala: x.fala, anim: x.anim || null, reacao: x.reacao || null, cores: { a, b, g }, transforma: x.transforma || null, fantasia: x.fantasia || null, meme: x.meme || null, extra: true });
+    out.push({ id: `${pre}${String(n).padStart(CASAS[pre] || 2, '0')}`, nivel: x.nivel, parte: x.parte, forma: x.forma, t: Math.min(1, (x.nivel - 2) / 198), titulo: x.titulo, obra: x.obra, colecao: x.colecao || x.obra, tipo: x.tipo, nome: x.peca, fala: x.fala, anim: x.anim || null, reacao: x.reacao || null, cores: { a, b, g }, transforma: x.transforma || null, fantasia: x.fantasia || null, meme: x.meme || null, extra: true });
   }
   out.sort((p, q) => p.nivel - q.nivel || Number(!!p.extra) - Number(!!q.extra));
   atribuirGenes(out);

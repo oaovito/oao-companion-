@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('settingsApi', {
   openFolder: () => ipcRenderer.send('settings:open-folder'),
   openDiscordExtension: () => ipcRenderer.send('settings:discord-extension'),
   togglePet: () => ipcRenderer.invoke('settings:pet'),
+  tutorial: (id) => ipcRenderer.send('settings:tutorial', id),
   setPersonality: (patch) => ipcRenderer.invoke('personality:set', patch),
   resetPersonality: () => ipcRenderer.invoke('personality:reset'),
   openPersonalityFile: () => ipcRenderer.send('personality:open-file'),

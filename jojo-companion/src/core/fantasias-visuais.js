@@ -7,6 +7,8 @@
 // ('-' = nada; vários rostos com '+'). Cores: tronco/mangas = cor a do visual, baixo/cabeça = b,
 // pescoço/objeto = g. A parte do corpo da própria peça fica vazia na fantasia (a peça ocupa).
 
+import { S2 } from './fantasias-niveis-2.js';
+
 const S = {
   // ---------------------------------------------------------------- visuais dos níveis
   nv002: 'camiseta curta bermuda descalco - - - - - | acena bolhas',
@@ -382,6 +384,8 @@ const S = {
   an099: 'armadura longa calca bota - - - - - | giro estrelas',
   an100: 'camisa longa calca bota - bigode - - - | flexao fogo',
 };
+
+Object.assign(S, S2); // níveis 201–400 (0.49.0)
 
 // A parte do corpo que a peça do visual já ocupa fica livre na fantasia.
 const LIVRE = { cabeca: 'cabeca', rosto: 'rosto', pescoco: 'pescoco', mao: 'mao', bermuda: 'baixo' };

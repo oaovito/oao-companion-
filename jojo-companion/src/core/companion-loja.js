@@ -209,9 +209,10 @@ export function instalarLoja(Companion) {
     if (!r.ok) return r;
     const roteiro = r.roteiro;
     if (roteiro === 'quiz' || roteiro === 'bolhas') { const txt = this.startGame(roteiro); this.say(txt, 'speech'); return { ok: true }; }
-    if (roteiro === 'chuva' || roteiro === 'festa') this._lojaMoedas(roteiro, 1);
-    if (roteiro === 'treino') this.lojaHumor?.(8, id);
+    if (roteiro === 'chuva' || roteiro === 'festa' || roteiro === 'banhoOuro') this._lojaMoedas(roteiro === 'banhoOuro' ? 'chuva' : roteiro, 1);
+    if (roteiro === 'treino' || roteiro === 'flexoes') this.lojaHumor?.(8, id);
     if (roteiro === 'meditacao') this.lojaHumor?.(10, id);
+    if (roteiro === 'alongamento' || roteiro === 'danca') this.lojaHumor?.(6, id);
     const anim = ROTEIROS[roteiro];
     if (anim) this.playCatalog(anim, { source: 'loja', speak: false });
     if (it.fala) this.say(it.fala, 'speech');

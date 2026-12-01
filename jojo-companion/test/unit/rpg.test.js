@@ -32,7 +32,7 @@ function ambiente({ xp = 0, seed = 7, t0 = DIA, state = null } = {}) {
 }
 const xpDoNivel = (n) => new Progress({ data: PROG }).threshold(n);
 
-test('cada um dos 200 níveis tem recompensa funcional, variada e determinística', () => {
+test('cada um dos 400 níveis tem recompensa funcional, variada e determinística', () => {
   const vistos = new Set();
   let atr = 0, hab = 0;
   for (let n = 2; n <= NIVEL_MAX; n++) {
@@ -44,13 +44,13 @@ test('cada um dos 200 níveis tem recompensa funcional, variada e determinístic
     for (const d of r.desbloqueios) { assert.ok(!vistos.has(`${d.tipo}:${d.id}`), `desbloqueio repetido ${d.id}`); vistos.add(`${d.tipo}:${d.id}`); }
   }
   assert.equal(recompensaDoNivel(1), null);
-  assert.equal(recompensaDoNivel(201), null);
+  assert.equal(recompensaDoNivel(401), null);
   const custoTotal = HABILIDADES.reduce((s, h) => s + h.custo * h.ranks, 0);
   assert.ok(hab >= custoTotal * 0.9, `pontos de habilidade (${hab}) cobrem quase toda a árvore (${custoTotal})`);
-  assert.ok(atr >= 250 && atr <= 300, `pontos de atributo ${atr}`);
+  assert.ok(atr >= 500 && atr <= 560, `pontos de atributo ${atr}`);
   // Toda região, especialização, habilidade e minijogo novo tem nível de desbloqueio que existe.
   for (const x of [...REGIOES, ...ESPECIALIZACOES.filter((e) => e.id !== 'mestre'), ...HABILIDADES, ...MINIJOGOS_EXTRA]) assert.ok(x.nivel >= 1 && x.nivel <= NIVEL_MAX, x.id);
-  assert.equal(slotsArtefato(1), 2); assert.equal(slotsArtefato(200), 6);
+  assert.equal(slotsArtefato(1), 2); assert.equal(slotsArtefato(200), 6); assert.equal(slotsArtefato(400), 7);
 });
 
 test('subir do 1 ao 200 entrega cada nível uma única vez (idempotente) e o paragon continua depois', () => {
@@ -68,8 +68,12 @@ test('subir do 1 ao 200 entrega cada nível uma única vez (idempotente) e o par
   assert.equal(e.rpg.st.pontos.atributo, 0);
   assert.ok(Object.keys(e.rpg.st.habilidades).length >= 35);
   assert.ok(e.rpg.st.habilidades.lendaViva, 'poder lendário do 200 aprendido');
-  // Paragon: xp além do 200
-  const passo = e.progress.threshold(200) - e.progress.threshold(199);
+  // 0.49.0: o máximo agora é 400; o Paragon começa depois dele.
+  e.progress.st.xp = xpDoNivel(400);
+  assert.equal(e.rpg.sincronizarNivel().filter((g) => g.nivel).length, 200);
+  assert.ok(e.rpg.st.titulos.includes('Megalodon Imortal'));
+  e.rpg.drain();
+  const passo = e.progress.threshold(400) - e.progress.threshold(399);
   e.progress.st.xp += passo * 10;
   const p = e.rpg.sincronizarNivel();
   assert.equal(p.length, 10);

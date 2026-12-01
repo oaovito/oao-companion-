@@ -3,6 +3,7 @@
 // personagem: recorte de papel, contorno escuro único, cores chapadas com uma sombra.
 // Visuais, objetos, decorações e animações usam o próprio desenho do JoJo na Central.
 import { svgMoeda } from './moeda-arte.js';
+import { iconesLeva2 } from './loja-icones-2.js';
 
 const C = '#1b2433';
 const p = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" stroke="${C}"${/stroke-width/.test(extra) ? '' : ' stroke-width="2"'} stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
@@ -105,6 +106,8 @@ const ICONES = {
   ll07: p('M24,4 L40,4 L58,58 L6,58 Z', '#fff59d', ' opacity="0.9"') + r(22, 2, 20, 8, '#37474f', 2) + estrela(32, 44, 8, '#ffd54f'),
   ll08: r(8, 14, 48, 40, '#546e7a', 5) + c(32, 34, 10, '#90a4ae') + p('M32,26 L32,34 L38,38', 'none') + r(12, 54, 8, 4, '#37474f', 1) + r(44, 54, 8, 4, '#37474f', 1),
 };
+
+Object.assign(ICONES, iconesLeva2({ p, s, c, e, r, estrela, brilho, prato, tigela, copo, frasco, peixe, barbatana, escudo, relogio, medalha }));
 
 /** SVG (64×64) do ícone de um item, ou null se o item é desenhado no próprio JoJo. */
 export function iconeItem(id) {
