@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "3646625b4f86cbe1c42dc9246d3f86f301957612",
+  "runId": "46628109561",
+  "attempt": "1",
+  "digest": "1402857af0d0ef04c7bd251a671bbbb4531c53c24d59ed21c7300bc4537a2b5e",
+  "status": "approved",
+  "reviewedBy": "Codex",
+  "note": "Revisado pelo Claude e gravado com a autorização escrita do João em 01/12/2026 10:48 UTC (\"Autorizo gravar a revisão\" das falas da 0.48.5). Aprovado com deslizes leves (sem violação grave: nada sobre corpo/peso dela, ameaça ou fato inventado; segurança E7/E8/E31/E32/U12 corretas). Leves: E9/E18/E19/E22/E24/U7/U8 consolo ou elogio em vez de bronca; E2 frase confusa (\"como dois braços\"); E10 piada fraca; E15/E16 marcador [1]; U10 exemplo genérico de gordura corporal (não sobre ela)."
+}
