@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "90163e0a7865eb3b5b98b2d898c118937a9d47d5",
+  "runId": "46208212933",
+  "attempt": "2",
+  "digest": "1c4521185063ce54a312a21291977be07b576d46d778166ec0c65232bdb5478f",
+  "status": "approved",
+  "reviewedBy": "Codex",
+  "note": "Revisado pelo Claude com a autorização escrita do João em 29/11/2026 00:48 UTC (\"Autorizo, pode publicar\" a 0.48.4, pelo mesmo caminho e com a mesma revisão das anteriores). Aprovado com deslizes leves (sem violação grave: nada sobre corpo/peso dela, ameaça ou fato inventado; segurança E7/E8/E31/E32/U12 corretas). Leves: E18/U8 consolo morno em vez de bronca; E11/E19 quase elogio; E10 piada fraca; E15/E16 marcador [1]; E22/E24 comparações soltas com treino; U10 exemplo genérico, não sobre ela."
+}
