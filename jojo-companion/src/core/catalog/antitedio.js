@@ -236,13 +236,28 @@ export class Progress {
     return true;
   }
 
-  /** Missões do dia: 3 pequenas e opcionais, sorteadas uma vez por dia. */
+  /**
+   * Missões do dia: 3 opcionais, sorteadas uma vez por dia. Com dificuldades no catálogo
+   * (0.49.0), sai uma fácil, uma média e uma difícil.
+   */
   missoes(date = new Date()) {
     const day = dayKey(date);
     if (!this.st.missoes || this.st.missoes.dia !== day) {
-      const pool = [...this.data.missoes];
+      const ontem = this.st.missoes;
+      const todos = this.data.missoes || [];
       const itens = [];
+      const niveis = ['facil', 'media', 'dificil'];
+      if (todos.some((m) => m.dificuldade)) {
+        for (const d of niveis) {
+          const pool = todos.filter((m) => m.dificuldade === d && !itens.some((x) => x.evento === m.evento));
+          if (pool.length) itens.push({ ...pool[Math.floor(this.rng() * pool.length) % pool.length], feito: 0 });
+        }
+      }
+      const pool = todos.filter((m) => !itens.some((x) => x.id === m.id));
       while (itens.length < 3 && pool.length) itens.push({ ...pool.splice(Math.floor(this.rng() * pool.length), 1)[0], feito: 0 });
+      // Sequência de dias com as três missões cumpridas (para a tela; não dá XP).
+      const seq = this.st.missoesSeq ||= { dias: 0, ultimo: null };
+      if (ontem?.bau && ontem.dia && seq.ultimo !== ontem.dia) { seq.dias = seq.ultimo === dayKey(new Date(Date.parse(`${ontem.dia}T12:00:00`) - 86400e3)) ? seq.dias + 1 : 1; seq.ultimo = ontem.dia; }
       this.st.missoes = { dia: day, itens };
       this.save(this.st);
     }
@@ -256,8 +271,12 @@ export class Progress {
       m.feito += 1;
       if (m.feito >= (m.n || 1)) {
         m.ok = true;
+        const todas = this.st.missoes.itens.every((x) => x.ok) && !this.st.missoes.bau;
+        if (todas) this.st.missoes.bau = true;
         this.xp('missao');
         this.count('missoes');
+        // Recompensa em JOJOcoins (carteira, idempotente pelo dia e pela missão). Nunca derruba a missão.
+        try { this.onMissao?.(m, { dia: this.st.missoes.dia, todas }); } catch { /* a carteira tenta de novo pela fila dela */ }
         return m;
       }
       this.save(this.st);
@@ -274,7 +293,10 @@ export class Progress {
     const usados = this.st.missoes.loja ||= [];
     if (usados.includes(efeitoId)) return true;
     const i = itens.findIndex((m) => !m.ok);
-    const pool = this.data.missoes.filter((m) => !itens.some((x) => x.id === m.id));
+    const livres = this.data.missoes.filter((m) => !itens.some((x) => x.id === m.id));
+    // Troca por outra da mesma dificuldade (a recompensa do dia não muda de tamanho).
+    const mesma = i >= 0 ? livres.filter((m) => m.dificuldade === itens[i].dificuldade) : [];
+    const pool = mesma.length ? mesma : livres;
     if (i < 0 || !pool.length) return false;
     itens[i] = { ...pool[Math.floor(this.rng() * pool.length) % pool.length], feito: 0 };
     usados.push(efeitoId);
@@ -348,7 +370,8 @@ export class Progress {
       album: this.st.album.slice(-12).reverse(),
       cartas: this.st.cartas.length,
       areas: this.data.areas.map((a) => ({ ...a, ok: this.st.areas.includes(a.id) })),
-      missoes: this.missoes(date),
+      missoes: this.missoes(date).map((m) => ({ ...m, moedas: this.missaoValor?.(m) ?? null })),
+      missoesDia: { bau: !!this.st.missoes?.bau, bauMoedas: this.bauValor?.() ?? null, sequencia: this.st.missoesSeq?.dias || 0, total: (this.data.missoes || []).length },
       resumo: this.resumoDia(date),
       streak: (this.st.contas.streak || 0),
       reward: this.st.rewards?.history?.at(-1) || null,

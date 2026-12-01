@@ -1,5 +1,5 @@
 {
- "_notas": "Coleções e progressão (antitédio 61–70) e missões diárias. Níveis do shape por XP; acessórios liberados por nível; conquistas por contadores; missões diárias opcionais (3 sorteadas por dia, sem cobrança). Escala de XP ×10 (pedido de 14/11/2026): todo XP creditado vale dez vezes o valor nominal das fontes; limiares e XP já guardado convertidos na mesma proporção. 100 níveis com título próprio; bônus de XP com nome próprio por atividade, com teto diário.",
+ "_notas": "Coleções e progressão (antitédio 61–70) e missões diárias. Níveis do shape por XP; acessórios liberados por nível; conquistas por contadores; missões diárias opcionais (0.49.0: 32 no total, 3 sorteadas por dia, uma fácil, uma média e uma difícil, com JOJOcoins que acompanham a inflação e baú quando as três saem; o XP por missão não mudou). Escala de XP ×10 (pedido de 14/11/2026): todo XP creditado vale dez vezes o valor nominal das fontes; limiares e XP já guardado convertidos na mesma proporção. 100 níveis com título próprio; bônus de XP com nome próprio por atividade, com teto diário.",
  "niveis": [
   "Mundo 1-1",
   "Peixe É Amigo, Não Comida",
@@ -547,53 +547,208 @@
   {
    "id": "carinho",
    "txt": "Faça carinho no JoJo",
-   "evento": "carinho"
+   "evento": "carinho",
+   "dificuldade": "facil"
   },
   {
    "id": "conversa",
    "txt": "Converse com o JoJo",
-   "evento": "chat"
+   "evento": "chat",
+   "dificuldade": "facil"
   },
   {
    "id": "foco",
    "txt": "Complete um bloco de foco (/foco)",
-   "evento": "foco"
+   "evento": "foco",
+   "dificuldade": "dificil"
   },
   {
    "id": "agua",
    "txt": "Diga \"bebi água\" pro JoJo",
-   "evento": "agua"
+   "evento": "agua",
+   "dificuldade": "facil"
   },
   {
    "id": "alongar",
    "txt": "Diga \"alonguei\" pro JoJo",
-   "evento": "alongar"
+   "evento": "alongar",
+   "dificuldade": "facil"
   },
   {
    "id": "jogo",
    "txt": "Jogue um mini-jogo",
-   "evento": "jogo"
+   "evento": "jogo",
+   "dificuldade": "media"
   },
   {
    "id": "estimulo",
    "txt": "Peça um estímulo (✨ ou /estimulo)",
-   "evento": "estimulo"
+   "evento": "estimulo",
+   "dificuldade": "facil"
   },
   {
    "id": "anim",
    "txt": "Peça uma animação (/anim)",
-   "evento": "anim"
+   "evento": "anim",
+   "dificuldade": "facil"
   },
   {
    "id": "fidget",
    "txt": "Bombe o bíceps do JoJo 10 vezes (💪)",
    "evento": "fidget",
-   "n": 10
+   "n": 10,
+   "dificuldade": "media"
   },
   {
    "id": "timer",
    "txt": "Conclua uma sessão de timer (\"timer de 10 minutos\")",
-   "evento": "timer"
+   "evento": "timer",
+   "dificuldade": "media"
+  },
+  {
+   "id": "animeEp",
+   "txt": "Assista (ou registre) um episódio de anime",
+   "evento": "animeEp",
+   "dificuldade": "facil"
+  },
+  {
+   "id": "compra",
+   "txt": "Compre qualquer coisa na Loja de JOJOcoins",
+   "evento": "compra",
+   "dificuldade": "facil"
+  },
+  {
+   "id": "comida",
+   "txt": "Dê uma comida pro JoJo (Cuidados e cardápio)",
+   "evento": "comida",
+   "dificuldade": "facil"
+  },
+  {
+   "id": "limpeza",
+   "txt": "Limpe uma sujeira do aquário",
+   "evento": "limpeza",
+   "dificuldade": "facil"
+  },
+  {
+   "id": "usarItem",
+   "txt": "Use um item da loja (comida, cuidado ou poder)",
+   "evento": "usarItem",
+   "dificuldade": "facil"
+  },
+  {
+   "id": "conversa5",
+   "txt": "Mande 5 mensagens pro JoJo",
+   "evento": "chat",
+   "n": 5,
+   "dificuldade": "media"
+  },
+  {
+   "id": "tarefa",
+   "txt": "Conclua uma tarefa da Lista de Tarefas",
+   "evento": "tarefa",
+   "dificuldade": "media"
+  },
+  {
+   "id": "cuidado",
+   "txt": "Cuide do JoJo (botão de cuidado em Cuidados e cardápio)",
+   "evento": "cuidado",
+   "dificuldade": "media"
+  },
+  {
+   "id": "carinho5",
+   "txt": "Faça carinho no JoJo 5 vezes",
+   "evento": "carinho",
+   "n": 5,
+   "dificuldade": "media"
+  },
+  {
+   "id": "animeEp3",
+   "txt": "Assista (ou registre) 3 episódios de anime",
+   "evento": "animeEp",
+   "n": 3,
+   "dificuldade": "media"
+  },
+  {
+   "id": "jogo2",
+   "txt": "Jogue 2 mini-jogos",
+   "evento": "jogo",
+   "n": 2,
+   "dificuldade": "media"
+  },
+  {
+   "id": "agua3",
+   "txt": "Diga \"bebi água\" pro JoJo 3 vezes ao longo do dia",
+   "evento": "agua",
+   "n": 3,
+   "dificuldade": "media"
+  },
+  {
+   "id": "comida3",
+   "txt": "Dê 3 comidas pro JoJo",
+   "evento": "comida",
+   "n": 3,
+   "dificuldade": "media"
+  },
+  {
+   "id": "expedicao",
+   "txt": "Mande o JoJo numa expedição (Aventura)",
+   "evento": "expedicao",
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "tarefa3",
+   "txt": "Conclua 3 tarefas da Lista de Tarefas",
+   "evento": "tarefa",
+   "n": 3,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "foco2",
+   "txt": "Complete 2 blocos de foco (/foco)",
+   "evento": "foco",
+   "n": 2,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "timer3",
+   "txt": "Conclua 3 sessões de timer",
+   "evento": "timer",
+   "n": 3,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "animeEp5",
+   "txt": "Assista (ou registre) 5 episódios de anime",
+   "evento": "animeEp",
+   "n": 5,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "fidget30",
+   "txt": "Bombe o bíceps do JoJo 30 vezes (💪)",
+   "evento": "fidget",
+   "n": 30,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "conversa15",
+   "txt": "Mande 15 mensagens pro JoJo",
+   "evento": "chat",
+   "n": 15,
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "jogoSteam",
+   "txt": "Jogue um jogo da Steam com o JoJo de olho",
+   "evento": "jogoSteam",
+   "dificuldade": "dificil"
+  },
+  {
+   "id": "limpeza3",
+   "txt": "Limpe 3 sujeiras do aquário",
+   "evento": "limpeza",
+   "n": 3,
+   "dificuldade": "dificil"
   }
  ],
  "areas": [

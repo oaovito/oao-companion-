@@ -29,6 +29,7 @@ import { instalarTimers } from './companion-timers.js';
 import { instalarClima, pedidoLocalizacao } from './companion-clima.js';
 import { instalarLoja } from './companion-loja.js';
 import { instalarAnime } from './companion-anime.js';
+import { instalarAnimeConcluidos } from './companion-anime-concluidos.js';
 import { instalarDesbloqueio } from './companion-desbloqueio.js';
 import { espacoDasPalavras } from '../renderer/shared/palavras-desenho.js';
 import { APARENCIAS, APARENCIA_DESBLOQUEIO } from './timers.js';
@@ -2447,7 +2448,7 @@ export class Companion {
    * Toca uma animação do catálogo. source: 'chat' | 'evento' | 'comando' | 'ambiente'.
    * Interação dela (clique, arrasto, /pet) interrompe com transição suave.
    */
-  playCatalog(id, { source = 'comando', speak = true, intensity = null } = {}) {
+  playCatalog(id, { source = 'comando', speak = true, intensity = null, ritmo = 1 } = {}) {
     if (/^(memeBr|visual|jogo)_/.test(id)) void this._memes;
     const item = this.catalogById.get(id);
     if (this.clock.now() < (this.emotionalUntil || 0) && !['chat', 'comando', 'pedido', 'manual'].includes(source)) return false;
@@ -2466,7 +2467,11 @@ export class Companion {
     this.movedFor = null;
     let ok;
     if (item.usa && STATES[item.usa] && item.usa !== 'idle' && source !== 'ambiente') ok = this.react(item.usa);
-    else ok = this._requestCatalog(source === 'ambiente' ? 'ambient' : 'act', this._catalogData(item, intensity || undefined), now, source);
+    else {
+      // Ritmo (0.49.0): a mesma animação tocada mais rápida ou mais lenta (comemoração de anime concluído).
+      const d = this._catalogData(item, intensity || undefined);
+      ok = this._requestCatalog(source === 'ambiente' ? 'ambient' : 'act', ritmo && ritmo !== 1 ? { ...d, ms: Math.round(d.ms / ritmo) } : d, now, source);
+    }
     if (!ok) return false;
     this.ambientItem = item;
     this._noteSeen(item);
@@ -3289,9 +3294,29 @@ export class Companion {
     this._announceProgress({ lvl, novas, missao: m });
   }
 
+  /**
+   * Evento real que pode cumprir uma missão do dia (0.49.0): episódio de anime, compra, uso
+   * de item, tarefa, comida, limpeza, cuidado, expedição… `n` conta várias vezes de uma vez.
+   */
+  missaoEvento(evento, n = 1) {
+    if (!this.progress?.missionEvent) return null;
+    let feita = null;
+    for (let i = 0; i < Math.max(1, Math.min(50, n | 0)); i++) feita = this.progress.missionEvent(evento) || feita;
+    if (feita) this._announceProgress({ missao: feita });
+    return feita;
+  }
+
   _announceProgress({ lvl = null, novas = [], missao = null } = {}) {
     const msgs = [];
-    if (missao) msgs.push(`Missão do dia feita: ${missao.txt}.`);
+    if (missao) {
+      const moedas = this.progress?.missaoValor?.(missao);
+      msgs.push(`Missão do dia feita: ${missao.txt}.${moedas ? ` +${moedas} JOJOcoins.` : ''}`);
+      if (this.progress?.st?.missoes?.bau && this.progress.st.missoes.itens.every((m) => m.ok) && this._bauAnunciado !== this.progress.st.missoes.dia) {
+        this._bauAnunciado = this.progress.st.missoes.dia;
+        const bau = this.progress.bauValor?.();
+        msgs.push(`As três de hoje! Baú do Dia aberto${bau ? `: +${bau} JOJOcoins` : ''}.`);
+      }
+    }
     for (const q of novas) msgs.push(`Conquista: ${q.nome}!`);
     if (lvl) msgs.push(`Subi pro nível ${lvl.nivel}: ${lvl.nome}. Shape evoluindo.`);
     if (!msgs.length) return;
@@ -5369,5 +5394,7 @@ instalarClima(Companion);
 instalarLoja(Companion);
 // Ecossistema de animes (acompanhamento, alertas temáticos, sessões, JOJOcoins): src/core/companion-anime.js.
 instalarAnime(Companion);
+// Visual e animação de cada anime concluído (0.49.0): src/core/companion-anime-concluidos.js.
+instalarAnimeConcluidos(Companion);
 // Desbloqueios na tela (animação + carimbo com o nome + fala): src/core/companion-desbloqueio.js.
 instalarDesbloqueio(Companion);

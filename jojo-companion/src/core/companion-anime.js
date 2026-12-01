@@ -237,6 +237,8 @@ export function instalarAnime(Companion) {
     }
     const feitos = this._animeDrenar();
     const creditado = feitos.reduce((t, c) => t + (c.creditado || 0), 0);
+    // Missões diárias de anime (0.49.0): episódio novo conta, revisita não.
+    if (r.registro?.tipo === 'episodio') { try { this.missaoEvento?.('animeEp'); } catch { /* missão é extra */ } }
     return { conquistas, creditado };
   };
 

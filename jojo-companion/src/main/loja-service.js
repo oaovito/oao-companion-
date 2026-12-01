@@ -9,6 +9,7 @@ import { Loja, lojaVazia, validarLoja } from '../core/loja.js';
 import { ITENS, CATEGORIAS, RARIDADES, NOME_MOEDA, item as itemLoja } from '../core/loja-catalogo.js';
 import { NIVEL_MINIMO } from '../core/loja.js';
 import { logicalDay } from '../core/civil-time.js';
+import { moedasMissao, moedasBau, eventosDaRecompensa, idCreditoMissao, idCreditoBau } from '../core/missoes-diarias.js';
 
 export function createLojaService({ userData, companion, needsService, ipcMain, fromApp, readJSON = null, notify = () => {}, log = () => {} }) {
   const disk = new AtomicState(path.join(userData, 'loja.json'), { validate: validarLoja, defaults: lojaVazia, log });
@@ -35,7 +36,24 @@ export function createLojaService({ userData, companion, needsService, ipcMain, 
     return n;
   };
   const antesAward = companion.progress.onAward;
-  companion.progress.onAward = (ev) => { antesAward?.(ev); reconciliar(); };
+  companion.progress.onAward = (ev) => {
+    antesAward?.(ev); reconciliar();
+    // Missões diárias (0.49.0): tarefa, comida, limpeza, cuidado, expedição e jogo da Steam.
+    for (const e of eventosDaRecompensa(ev)) { try { companion.missaoEvento?.(e); } catch { /* a missão nunca derruba a recompensa */ } }
+  };
+  // Missões diárias: JOJOcoins pela carteira (origem 'missao': o Missões em Dobro vale), no
+  // valor que acompanha a inflação, e o Baú do Dia quando as três saem.
+  const p = companion.progress;
+  p.missaoValor = (m) => moedasMissao(m, loja.indice());
+  p.bauValor = () => moedasBau(loja.indice());
+  p.onMissao = (m, { dia, todas }) => {
+    try { loja.creditar({ id: idCreditoMissao(dia, m), valor: moedasMissao(m, loja.indice()), origem: 'missao', rotulo: `Missão: ${m.txt}` }); }
+    catch { log('warn', 'Missão: JOJOcoins não confirmadas no disco.'); }
+    if (todas) {
+      try { loja.creditar({ id: idCreditoBau(dia), valor: moedasBau(loja.indice()), origem: 'missao', rotulo: 'Baú do Dia (três missões)' }); }
+      catch { log('warn', 'Baú do Dia: JOJOcoins não confirmadas no disco.'); }
+    }
+  };
   companion.progress.bonusPorDia = () => loja.mods().bonus || 0;
 
   // Efeitos dos consumíveis: necessidades (comidas, cuidados) e missões (poderes de ação).
@@ -80,12 +98,12 @@ export function createLojaService({ userData, companion, needsService, ipcMain, 
         case 'comprar': {
           const qtd = Number.isInteger(req.qtd) ? req.qtd : 1;
           result = loja.comprar({ txId, id, qtd, nivel: nivel() });
-          if (result.ok && !result.repetida) companion.lojaReagirCompra(id);
+          if (result.ok && !result.repetida) { companion.lojaReagirCompra(id); try { companion.missaoEvento?.('compra'); } catch { /* missão é extra */ } }
           break;
         }
         case 'usar': {
           result = loja.usar({ txId, id });
-          if (result.ok && !result.repetida) { loja.drenar(aplicar); reacaoUso(id); }
+          if (result.ok && !result.repetida) { loja.drenar(aplicar); reacaoUso(id); try { companion.missaoEvento?.('usarItem'); } catch { /* missão é extra */ } }
           break;
         }
         case 'alternar': result = loja.alternar(id, !!req.ligado); break;

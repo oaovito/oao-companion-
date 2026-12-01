@@ -48,7 +48,7 @@ export function animesVazio() {
   return {
     version: VERSAO_ANIMES,
     animes: {},
-    config: { alertasPadrao: [...ALERTAS_PADRAO], todosLancamentos: false, fuso: FUSO_PADRAO, mostrarRecompensa: true, resumoDiario: true, contador: false, contadorAnime: null, silencioAte: 0, deteccao: false, telaCheia: 'depois' },
+    config: { alertasPadrao: [...ALERTAS_PADRAO], todosLancamentos: false, fuso: FUSO_PADRAO, mostrarRecompensa: true, resumoDiario: true, contador: false, contadorAnime: null, silencioAte: 0, deteccao: false, telaCheia: 'depois', visualFixo: null },
     enviados: {}, enviadosOrdem: [], fila: [],
     sessao: null, historico: [], recIds: {}, outbox: [], creditados: 0,
     // Reserva (0.49.0): o que passou do teto do dia espera aqui e entra nos dias seguintes,
@@ -722,6 +722,11 @@ export class AcompanhamentoAnime {
       const estornos = jaCreditado > 0 ? [{ id: ids[h.tipo === 'revisita' ? 1 : 0], valor: jaCreditado, motivo: `Correção: ${h.titulo} ep. ${h.episodio}` }] : [];
       return { ok: true, estornos };
     });
+  }
+
+  /** Visual de anime concluído vestido de vez (0.49.0); null tira. */
+  fixarVisual(id) {
+    return this._mutar((st) => { st.config.visualFixo = id == null ? null : Number(id); return { ok: true, visualFixo: st.config.visualFixo }; });
   }
 
   /** Resumo do dia já dado (uma vez por dia). */
