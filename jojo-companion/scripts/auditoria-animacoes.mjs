@@ -61,8 +61,9 @@ app.whenReady().then(async () => {
   while (!(await win.webContents.executeJavaScript('!!window.ready'))) await new Promise((r) => setTimeout(r, 50));
   const rig = rj('assets/character/jojo.rig.json');
   const catalog = fullCatalog(rj);
-  // O conjunto que o app toca (memes, originalidade, limite das pernas).
-  const anims = montarAnimacoes(rj, { catalogo: catalog });
+  // Feitas à mão + catálogo como o app toca (originalidade e limite das pernas). Os shows de
+  // visuais/memes/jogos (gerados de um molde só) ficam de fora: com eles a auditoria passa de 20 min.
+  const anims = montarAnimacoes(rj, { catalogo: catalog, memes: [] });
   const room = rj('assets/animations/jojo.room.json').anims;
   const nomes = Object.keys(anims.animations);
   const res = {};
