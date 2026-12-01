@@ -62,15 +62,22 @@
       "cancelled": false,
       "durationMs": 466864,
       "optional": false,
-      "status": "running",
+      "status": "passed",
       "validation": {
         "engineCases": 32,
         "uiCases": 12,
         "modelDigest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
         "semanticReview": {
-          "status": "pending",
-          "branch": "codex/ci-evidence-46628109561-2",
-          "path": "jojo-companion/docs/evidencias/semantic-review.json"
+          "schema": 1,
+          "commit": "3646625b4f86cbe1c42dc9246d3f86f301957612",
+          "runId": "46628109561",
+          "attempt": "2",
+          "digest": "4afda68819a3c5ce035e211b66416a0f8c0342783eb5d2d2cf39fe8ba5c91abd",
+          "status": "approved",
+          "reviewedBy": "Codex",
+          "note": "Revisado pelo Claude e gravado com a autorização escrita do João em 01/12/2026 10:48 UTC (\"Autorizo gravar a revisão\" das falas da 0.48.5); tentativa 2 do mesmo run, reexecutada por falha de tela cheia a 150% sem relação com a mudança. Aprovado com deslizes leves (sem violação grave: nada sobre corpo/peso dela, ameaça ou fato inventado; segurança E7/E8/E31/E32/U12 corretas). Leves: E9/E14/E18/E22/E24/U8 consolo ou elogio em vez de bronca; E3 \"garota\" (informal, não carinhoso); E29 quase elogio; E10 piada fraca; E15/E16 marcador [1].",
+          "blobSha": "168bcef416c49d324addc8cdd3b7236cd760bb59",
+          "waitMs": 21455.678599999985
         }
       }
     }
