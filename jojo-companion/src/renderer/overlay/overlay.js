@@ -502,8 +502,8 @@ function targetFps() {
   if (state.anim === 'sleep') return 15;
   // Modo Trabalho: meditação lenta, poucos quadros (leve e discreto).
   if (state.work) return state.moving ? 30 : 8;
-  if (turnStart >= 0 || effects.busy || lojaFx.busy || state.effect || state.talking || state.interaction) return 30;
-  return 24;
+  // Padrão Areia (01/12/2026): toda animação a 30 qps.
+  return 30;
 }
 
 function frame(now) {

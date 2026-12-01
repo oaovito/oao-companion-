@@ -7,18 +7,23 @@ import { comAnimacoesMemes } from './memes-br.js';
 import { visuaisComAnimacao } from './visual-nivel.js';
 import { comCanaisAnime } from './anime-arte.js';
 import { comOriginalidade, PERNA_MAX } from './originalidade.js';
+import { comPadraoAreia } from './padrao-areia.js';
 
 /**
  * @param read (rel) => JSON de um arquivo do app
+ * @param o.padrao false = sem o polimento do padrão Areia (só para comparar antes/depois)
  * @param o.originalidade lista no formato de assets/catalog/originalidade.json (padrão: o arquivo); false = sem ela
  */
-export function montarAnimacoes(read, { originalidade = null, catalogo = null, memes = null } = {}) {
+export function montarAnimacoes(read, { originalidade = null, catalogo = null, memes = null, padrao = true } = {}) {
   const cat = catalogo || fullCatalog(read);
   const orig = originalidade === false ? { repetidas: [], sal: {} } : originalidade || lerOriginalidade(read);
   const vis = memes || visuaisComAnimacao(read('assets/catalog/progressao.json'));
   const mao = read('assets/animations/jojo.animations.json');
   const base = comCanaisAnime(comAnimacoesMemes(expandCatalog(mao, cat), vis, { sal: orig.sal || {} }));
-  return limitarPernas(comOriginalidade(base, { repetidas: orig.repetidas || [], sal: orig.sal || {}, itens: cat.itens }), new Set(Object.keys(mao.animations || {})));
+  const pronto = limitarPernas(comOriginalidade(base, { repetidas: orig.repetidas || [], sal: orig.sal || {}, itens: cat.itens }), new Set(Object.keys(mao.animations || {})));
+  // Padrão Areia (01/12/2026): tudo a 30 qps, sem saltos secos, com antecipação, assentamento,
+  // olhos guiando a ação e movimento secundário (src/core/padrao-areia.js).
+  return padrao ? comPadraoAreia(pronto) : pronto;
 }
 
 /**

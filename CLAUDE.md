@@ -132,6 +132,9 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
   continua combinável no guarda-roupa. Animação com fantasia (`ehAnimFantasia`) esconde as peças vestidas no overlay.
 - **Jogos** (19/11/2026): 50 visuais `jg01`–`jg50` (coleção `jogos`, níveis 3+4i), fantasia inteira + animação `jogo_<id>`;
   dados em `scripts/jogos-dados.mjs` → `progressao.json` (mesmo formato dos memes BR). Sem League of Legends.
+- **Padrão Areia** (01/12/2026): qualidade técnica da Areia é o padrão de TODAS as animações (30 qps, antecipação,
+  assentamento, rosto vivo, respiração); `src/core/padrao-areia.js` aplicado em `montarAnimacoes`; auditoria com nota
+  mínima 85. Doc `jojo-companion/docs/PADRAO_AREIA.md`.
 - **Êxtase Anabólico** (estado `esteroide`, 15 s; `src/core/esteroide.js`): peças st* numa cópia do rig (aura atrás de tudo),
   animação gravada no JSON por `node scripts/esteroide-anim.mjs`; `stMusculo` multiplica `nvCorpo` no overlay; balões por
   `BALOES_ESTEROIDE`; bloqueado em Trabalho/foco/tela cheia. Peças de rig aceitam `text` (rótulo desenhado com fillText).

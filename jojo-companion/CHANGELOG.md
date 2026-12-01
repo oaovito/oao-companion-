@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## Padrão de qualidade das animações — 2026-12-01 (número da versão definido ao publicar)
+
+### Melhorias
+- Todas as animações no padrão de qualidade da Areia na praia: 30 quadros por segundo, antecipação antes dos
+  movimentos grandes, passada do ponto e assentamento, piscar, respiração, cabeça que acompanha o corpo e
+  olhos que guiam a ação. Nota média da auditoria de 65 para 99; nenhuma fica abaixo do padrão.
+- Poses paradas que pareciam congeladas (consolo, tristeza, vergonha, doente, nojo, ampulheta do foco, falha
+  do RPG) ganharam atuação feita à mão: suspiros, olhadas, tremidas e ânsias.
+
+### Como testar
+- /anim sad_slump e /anim cat_needsDesgosto: o JoJo não fica mais congelado na pose.
+- Qualquer animação de antes: movimentos mais fluidos, sem trocas secas de pose.
+
 ## Areia na praia — 2026-12-01 (número da versão definido ao publicar)
 
 ### Novidades
