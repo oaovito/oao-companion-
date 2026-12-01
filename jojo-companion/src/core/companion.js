@@ -58,7 +58,7 @@ import { modoCiencia, RESPOSTA_EMERGENCIA, ABERTURAS } from './ciencia.js';
 import { detectComida, detectNamorado, respostaCuidado, comidaVariante, findReacao, reacaoDeContexto, PACOTE_CONFIG } from './pacotes.js';
 import { wear, undress, randomOutfit, outfitChannels, findWardrobeItem, sanitizeOutfit, estaPelado, WEAR_LINES } from './wardrobe.js';
 import { DILDO_MS, ATADURA_MS, CANAIS_ATADURA, FALAS_DILDO } from './dildo.js';
-import { AREIA_MS, FALAS_AREIA, FALAS_AREIA_ESPERA, FALAS_AREIA_AGORA_NAO, FALAS_AREIA_PEDIDO, FALAS_CONSOLO_ESPERA, pedidoAreia, semanaLivre, diasParaLiberar, diasTexto } from './areia.js';
+import { AREIA_MS, FALAS_AREIA, FALAS_AREIA_ESPERA, FALAS_AREIA_AGORA_NAO, FALAS_AREIA_PEDIDO, FALAS_CONSOLO_ESPERA, FALA_SO_PRA_VOCE, AREIA_CAMERA_MS, cuDeAreia, pedidoAreia, semanaLivre, diasParaLiberar, diasTexto } from './areia.js';
 import { BALOES_ESTEROIDE } from './esteroide.js';
 import { GerenciadorVirais, viralDoTexto } from './virais.js';
 import { falaDoRitual } from './rituais.js';
@@ -1485,7 +1485,16 @@ export class Companion {
       return this._quickReply(conv, t, 'cuidado');
     }
     // Areia na praia: só por pedido explícito do meme (segurança e cuidado vêm antes).
-    if (!safety && pedidoAreia(normalizeText(text))) return this._quickReply(conv, this._areiaPeloChat(), 'areia');
+    if (!safety && pedidoAreia(normalizeText(text))) {
+      const r = this._areiaPeloChat(normalizeText(text));
+      if (typeof r === 'string') return this._quickReply(conv, r, 'areia');
+      // "Cu de areia": a resposta fica na conversa; no balão ela aparece quando ele olha para a câmera.
+      if (r.balao) return this._quickReply(conv, r.texto, 'areia');
+      this.conversations.addMessage(conv.id, 'jojo', r.texto);
+      this.conversations.setStatus(conv.id, 'ready');
+      this._applyLayout(true);
+      return { text: r.texto, action: null, intent: 'areia', conversationId: conv.id, provider: this.dialogue ? this.dialogue.describe() : null };
+    }
     // Anime: acompanhar, avisos, sessão, "terminei", "quanto ganho" (segurança vem antes).
     if (!safety && this.animeAcomp) {
       let t = null;
@@ -5035,16 +5044,24 @@ export class Companion {
    * cheia, arrastar, clique) corta na hora e o desenho solta tudo. `depois` fala no fim.
    * Devolve { ok, motivo: 'agora' | 'semana', dias }.
    */
-  areiaNaPraia({ now = this.clock.now(), date = this.dateNow(), depois = null } = {}) {
+  areiaNaPraia({ now = this.clock.now(), date = this.dateNow(), depois = null, soPraVoce = false } = {}) {
     if (!this.areiaPodeAgora()) return { ok: false, motivo: 'agora' };
     const st = this.progress.st;
-    const dias = this._esperaSemanal(st.areia?.ultimaVez, date);
+    // "Cu de areia" (pedido do João, 01/12/2026): dela, de propósito; não espera nem gasta a vez da semana.
+    const dias = soPraVoce ? 0 : this._esperaSemanal(st.areia?.ultimaVez, date);
     if (dias) return { ok: false, motivo: 'semana', dias };
     if (!this.behavior.request('areia', { now, force: true })) return { ok: false, motivo: 'agora' };
-    st.areia = { ...(st.areia || {}), ultimaVez: date.getTime(), vezes: (st.areia?.vezes || 0) + 1 };
+    st.areia = soPraVoce ? { ...(st.areia || {}), pedidas: (st.areia?.pedidas || 0) + 1 } : { ...(st.areia || {}), ultimaVez: date.getTime(), vezes: (st.areia?.vezes || 0) + 1 };
     this.progress.save(st);
     this.hideBubble?.();
     const inicio = this.clock.now();
+    if (soPraVoce) {
+      // A frase sai quando ele vira o rosto para a câmera, e substitui a fala seca do fim.
+      this.clock.setTimeout(() => {
+        if (this.behavior.state === 'areia' && this.clock.now() - inicio < AREIA_MS && this.areiaPodeAgora()) this.say(FALA_SO_PRA_VOCE, 'speech');
+      }, AREIA_CAMERA_MS);
+      return { ok: true };
+    }
     // Fim: só fala se a cena foi até o fim (interrompida, não diz nada).
     this.clock.setTimeout(() => {
       if (this.behavior.state !== 'areia' || this.clock.now() - inicio > AREIA_MS) return;
@@ -5068,7 +5085,11 @@ export class Companion {
   }
 
   /** Pedido pela conversa: resposta curta e a cena, ou o motivo de não agora. */
-  _areiaPeloChat() {
+  _areiaPeloChat(text = '') {
+    if (cuDeAreia(text)) {
+      const r = this.areiaNaPraia({ soPraVoce: true });
+      return { texto: r.ok ? FALA_SO_PRA_VOCE : this._falaSemana(FALAS_AREIA_AGORA_NAO, 0), balao: !r.ok };
+    }
     const r = this.areiaNaPraia();
     if (r.ok) return this._falaSemana(FALAS_AREIA_PEDIDO, 0);
     if (r.motivo === 'semana') return this._falaSemana(FALAS_AREIA_ESPERA, r.dias);

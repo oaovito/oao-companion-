@@ -6,7 +6,7 @@ import { makeEnv, loadJSON, chatAdv } from './helpers.js';
 import { Animator } from '../../src/renderer/shared/animator.js';
 import {
   AREIA_MS, LIMITE_PARTICULAS, SEMANA_MS, MONTE_MAX, CHAO, poseAreia, vazao, monte, superficie, SimAreia, animacaoAreia,
-  rigComAreia, pedidoAreia, semanaLivre, diasParaLiberar, TOTAL_GRAOS, FALAS_AREIA,
+  rigComAreia, pedidoAreia, semanaLivre, diasParaLiberar, TOTAL_GRAOS, FALAS_AREIA, FALA_SO_PRA_VOCE, AREIA_CAMERA_MS, cuDeAreia,
 } from '../../src/core/areia.js';
 import { normalizeText } from '../../src/core/dialogue/scripted-provider.js';
 import { SEGREDOS } from '../../src/core/rpg/segredos.js';
@@ -156,6 +156,49 @@ test('companion: pedido pela conversa toca, fala no fim e não repete na mesma s
     await chatAdv(e, 'solta a areia');
     assert.equal(c.behavior.state, 'areia');
     assert.equal(c.progress.st.areia.vezes, 2);
+  } finally {
+    e.companion.stop();
+  }
+});
+
+test('companion: "cu de areia" toca sempre, fora da cota da semana, com "Essa foi só pra você." no balão', async () => {
+  const e = started();
+  try {
+    const c = e.companion;
+    const hoje = new Date(2026, 11, 1, 15, 0);
+    c.dateNow = () => hoje;
+    assert.ok(cuDeAreia(normalizeText('Cu de areia!')) && pedidoAreia(normalizeText('cu de areia')));
+    // Gasta a vez da semana antes: o pedido dela toca mesmo assim.
+    await chatAdv(e, 'faz o meme da areia');
+    e.clock.advance(AREIA_MS + 800);
+    const ultima = c.progress.st.areia.ultimaVez;
+    const falas = [];
+    const say = c.say.bind(c);
+    c.say = (t, ...rest) => { falas.push(t); return say(t, ...rest); };
+    const r = await chatAdv(e, 'cu de areia');
+    assert.equal(r.intent, 'areia');
+    assert.equal(r.text, FALA_SO_PRA_VOCE);
+    assert.equal(c.behavior.state, 'areia');
+    assert.equal(c.progress.st.areia.vezes, 1, 'não gasta a vez da semana');
+    assert.equal(c.progress.st.areia.ultimaVez, ultima);
+    const inicio = c.behavior.cur.since;
+    e.clock.advance(inicio + AREIA_CAMERA_MS - 100 - e.clock.now());
+    assert.ok(!falas.includes(FALA_SO_PRA_VOCE), 'balão só quando olha para a câmera');
+    e.clock.advance(200);
+    assert.ok(falas.includes(FALA_SO_PRA_VOCE));
+    e.clock.advance(AREIA_MS);
+    assert.ok(!falas.some((f) => FALAS_AREIA.includes(f)), 'sem a fala seca do fim');
+    // De novo no mesmo dia: toca de novo.
+    await chatAdv(e, 'cu de areia');
+    assert.equal(c.behavior.state, 'areia');
+    assert.equal(c.progress.st.areia.pedidas, 2);
+    e.clock.advance(AREIA_MS + 800);
+    // Modo Trabalho manda.
+    c.startWork();
+    const r2 = await chatAdv(e, 'cu de areia');
+    assert.notEqual(c.behavior.state, 'areia');
+    assert.notEqual(r2.text, FALA_SO_PRA_VOCE);
+    c.endWork();
   } finally {
     e.companion.stop();
   }

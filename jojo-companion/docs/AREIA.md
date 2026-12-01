@@ -50,6 +50,10 @@ solto no fim. Custo medido no Chromium: ~0,4 ms por quadro em média; o heap nã
   "sand meme", "ampulheta humana". Conversa comum sobre praia e areia não dispara.
 - **No máximo uma vez a cada 7 dias** (janela corrida, gravada em `progress.st.areia.ultimaVez`). Pedido antes
   disso: "Areia acabou. Recarrega em N dias." Pedido no Trabalho/foco/tela cheia: "Agora não" e não gasta a vez.
+- **"Cu de areia"** (pedido do João, 01/12/2026): escrito por ela, toca sempre, sem esperar nem gastar a vez da
+  semana (conta só em `progress.st.areia.pedidas`). A resposta fica na conversa e o balão "Essa foi só pra você."
+  aparece quando ele vira o rosto para a câmera (`AREIA_CAMERA_MS`, 10 s), no lugar da fala seca do fim.
+  Trabalho, foco e tela cheia continuam mandando: aí responde "Agora não".
 
 ## Consolo na cabeça
 

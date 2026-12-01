@@ -405,8 +405,19 @@ const PEDIDOS = [
 /** A mensagem pede o meme da areia? */
 export function pedidoAreia(n) {
   const t = String(n || '');
-  return PEDIDOS.some((re) => re.test(t));
+  return cuDeAreia(t) || PEDIDOS.some((re) => re.test(t));
 }
+
+/**
+ * "Cu de areia" (pedido do João, 01/12/2026): toca sempre (fora de Trabalho, foco e tela cheia), não conta
+ * para o limite de uma vez por semana e, quando ele olha para a câmera, o balão diz `FALA_SO_PRA_VOCE`.
+ */
+export function cuDeAreia(n) {
+  return /\bcu de areia\b/.test(String(n || ''));
+}
+export const FALA_SO_PRA_VOCE = 'Essa foi só pra você.';
+/** Quando ele vira o rosto para a câmera (ms desde o começo da cena). */
+export const AREIA_CAMERA_MS = 10000;
 
 /** Pode tocar uma animação limitada a uma vez por semana? */
 export function semanaLivre(ultima, agora) {

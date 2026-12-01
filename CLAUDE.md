@@ -174,7 +174,7 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
 - **Areia na praia** (easter egg, estado `areia`, 11,5 s a 30 qps; `src/core/areia.js`, desenho sob demanda em
   `renderer/shared/areia-desenho.js`, doc `jojo-companion/docs/AREIA.md`): o meme do homem que solta areia pelo cu na
   praia, com o JoJo de costas; montanha que o levanta, grãos com teto de 900. Pela conversa ("meme da areia", "caga
-  areia") ou pelo segredo `areiaNaPraia` do RPG; nunca em Trabalho/foco/tela cheia; **no máximo 1× a cada 7 dias**
+  areia") ou pelo segredo `areiaNaPraia` do RPG; "cu de areia" toca sempre (fora da cota semanal) com o balão "Essa foi só pra você."; nunca em Trabalho/foco/tela cheia; **no máximo 1× a cada 7 dias**
   (o consolo também). Segredo: nada nas notas da versão além de "um segredo novo".
 - "Eu sou bonita?" (e variações): olhos de coração, cai de costas com 😵 e responde "É." no
   último suspiro (estado `smitten`, 6 s).
