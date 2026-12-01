@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## Areia na praia — 2026-12-01 (número da versão definido ao publicar)
+
+### Novidades
+- Um segredo novo, raro, com cara de praia. Não tem botão: aparece quando menos se espera.
+
+### Melhorias
+- Consolo caindo na cabeça: no máximo uma vez a cada 7 dias, também quando pedido pelo /anim.
+
+### Como testar
+- /anim consolo duas vezes na mesma semana: a segunda responde quantos dias faltam.
+
 ## 0.48.6 — 2026-12-01
 
 ### Correções

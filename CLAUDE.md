@@ -167,6 +167,12 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
   `cat_mn01` e rende JOJOcoins/XP (descoberta + 1×/dia). Nunca dar pista do favorito na interface nem nas notas da versão.
 - Pegadinha semanal (estado `dildo`, 6,5 s; `src/core/dildo.js`): consolo gigante cai na cabeça, traumatismo craniano de
   desenho, uma vez por semana em momento sorteado (8h–23h), também no foco; Modo Trabalho/tela cheia esperam; 1 h enfaixado depois.
+  Desde 01/12/2026: no máximo uma vez a cada 7 dias corridos, inclusive pelo `/anim consolo`.
+- **Areia na praia** (easter egg, estado `areia`, 11,5 s a 30 qps; `src/core/areia.js`, desenho sob demanda em
+  `renderer/shared/areia-desenho.js`, doc `jojo-companion/docs/AREIA.md`): o meme do homem que solta areia pelo cu na
+  praia, com o JoJo de costas; montanha que o levanta, grãos com teto de 900. Pela conversa ("meme da areia", "caga
+  areia") ou pelo segredo `areiaNaPraia` do RPG; nunca em Trabalho/foco/tela cheia; **no máximo 1× a cada 7 dias**
+  (o consolo também). Segredo: nada nas notas da versão além de "um segredo novo".
 - "Eu sou bonita?" (e variações): olhos de coração, cai de costas com 😵 e responde "É." no
   último suspiro (estado `smitten`, 6 s).
 - Idle nunca parado: toda animação de repouso respira, balança braços e inclina a cabeça, preservando o modelo original com pernas e sem cauda.

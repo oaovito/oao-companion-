@@ -777,6 +777,7 @@ export class Rpg {
     if (c.ausenciaHoras && !((ctx.ausenciaHoras || 0) >= c.ausenciaHoras)) return false;
     if (c.diasMultiplo && !((this.st.contas.dias || 0) > 0 && (this.st.contas.dias % c.diasMultiplo === 0))) return false;
     if (c.streakMin && !((ctx.streak || 0) >= c.streakMin)) return false;
+    if (c.livre && !(ctx.livres || []).includes(c.livre)) return false;
     return true;
   }
   elegiveis(ctx = {}) {

@@ -9,7 +9,8 @@ import { rigComDildo } from '../../core/dildo.js';
 import { rigComEsteroide } from '../../core/esteroide.js';
 import { rigComVirais } from '../../core/virais.js';
 import { rigComRituais } from '../../core/rituais.js';
-import { desenharComVirais } from '../shared/virais-desenho.js';
+import { desenharComVirais, prepararAreia } from '../shared/virais-desenho.js';
+import { rigComAreia } from '../../core/areia.js';
 import { rigComTimers } from '../../core/timer-anims.js';
 import { rigComClima } from '../../core/clima-anims.js';
 import { rigComMonster } from '../../core/monster.js';
@@ -95,7 +96,8 @@ async function init() {
   // Peças dos visuais por nível entram no rig; cada uma só aparece com o canal dela ligado.
   // Loja de JOJOcoins: visuais, objetos, aura e forma Megalodon (peças só com o canal ligado).
   // Animes: roupa do kit, acessórios e efeitos dos pacotes temáticos (cores do pacote em rig.extra).
-  rig = new RigRenderer(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis))))))))))));
+  // A areia na praia esconde o JoJo de frente enquanto o modelo de costas aparece (por último: vale para todos os grupos).
+  rig = new RigRenderer(rigComAreia(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis)))))))))))));
   effects = new Effects({ ground: rig.ground, center: rig.box.width / 2 });
   lojaFx = new LojaFx({ ground: rig.ground, center: rig.box.width / 2 });
   effects.loadFoods(assets.foods || []);
@@ -143,6 +145,8 @@ function resize() {
 // ------------------------------------------------------------------ estado vindo do main
 
 function onState(s) {
+  // Areia na praia: o desenho (montanha e grãos) só carrega quando a cena vai tocar.
+  if (s && s.anim === 'areia') prepararAreia();
   const prev = state;
   state = s;
   const now = performance.now();

@@ -46,6 +46,9 @@ export const SEGREDOS = Object.freeze([
   S({ id: 'arcoIrisDuplo', nome: 'Arco-Íris Duplo', cond: {}, chance: 0.002, cd: 336, anim: 'estrelas', desfechos: [D({ txt: 'Arco-íris duplo no fundo do mar. O JoJo achou piegas e tirou foto.', xp: 30, buff: { sorteLoot: 0.05 }, horas: 12, bom: true })] }),
   S({ id: 'cometaDePixel', nome: 'Cometa de Pixel', cond: {}, chance: 0.0008, cd: 720, unico: true, anim: 'aura', desfechos: [D({ txt: 'Um cometa de pixel cruzou o desktop. Isso acontece uma vez na vida de um tubarão. Aconteceu.', xp: 100, artefatoRaridade: 'lendario', bom: true })] }),
   S({ id: 'tubaraoBranco', nome: 'Visita do Primo Branco', cond: {}, chance: 0.0015, cd: 720, anim: 'acenar', desfechos: [D({ txt: 'O primo tubarão-branco passou para dar oi. Ficou com inveja do braço do JoJo e foi embora.', xp: 40, bom: true }), D({ txt: 'O primo tubarão-branco passou, pediu dinheiro emprestado e sumiu.', xp: 20 })] }),
+  // Areia na praia (01/12/2026): o meme da praia, com o JoJo. Raro, inesperado e no máximo uma vez
+  // por semana (`livre`: o companion confirma que dá para tocar agora). A cena é o estado `areia`.
+  S({ id: 'areiaNaPraia', nome: 'Ampulheta Humana', cond: { livre: 'areia' }, chance: 0.02, cd: 168, estado: 'areia', anim: 'olharRedor', desfechos: [D({ txt: 'Foi só uma ida à praia. Ninguém viu. Quer dizer: você viu.', xp: 20, bom: true })] }),
   S({ id: 'garrafaNoMar', nome: 'Mensagem na Garrafa', cond: {}, chance: 0.005, cd: 120, anim: 'lendo', desfechos: [D({ txt: 'Uma garrafa boiou com um bilhete: "beba água". Assinado: o futuro.', xp: 15, fragmento: true, bom: true }), D({ txt: 'Uma garrafa boiou. Dentro, um cupom expirado. Clássico.', xp: 8, artefato: 'cupomExpirado' })] }),
 ]);
 

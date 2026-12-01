@@ -58,6 +58,7 @@ import { modoCiencia, RESPOSTA_EMERGENCIA, ABERTURAS } from './ciencia.js';
 import { detectComida, detectNamorado, respostaCuidado, comidaVariante, findReacao, reacaoDeContexto, PACOTE_CONFIG } from './pacotes.js';
 import { wear, undress, randomOutfit, outfitChannels, findWardrobeItem, sanitizeOutfit, estaPelado, WEAR_LINES } from './wardrobe.js';
 import { DILDO_MS, ATADURA_MS, CANAIS_ATADURA, FALAS_DILDO } from './dildo.js';
+import { AREIA_MS, FALAS_AREIA, FALAS_AREIA_ESPERA, FALAS_AREIA_AGORA_NAO, FALAS_AREIA_PEDIDO, FALAS_CONSOLO_ESPERA, pedidoAreia, semanaLivre, diasParaLiberar, diasTexto } from './areia.js';
 import { BALOES_ESTEROIDE } from './esteroide.js';
 import { GerenciadorVirais, viralDoTexto } from './virais.js';
 import { falaDoRitual } from './rituais.js';
@@ -1483,6 +1484,8 @@ export class Companion {
       this.react('comfort');
       return this._quickReply(conv, t, 'cuidado');
     }
+    // Areia na praia: só por pedido explícito do meme (segurança e cuidado vêm antes).
+    if (!safety && pedidoAreia(normalizeText(text))) return this._quickReply(conv, this._areiaPeloChat(), 'areia');
     // Anime: acompanhar, avisos, sessão, "terminei", "quanto ganho" (segurança vem antes).
     if (!safety && this.animeAcomp) {
       let t = null;
@@ -2144,8 +2147,10 @@ export class Companion {
       if (!q) text = `${this.catalog.itens.length} animações no catálogo. Use /anim e o nome, ex.: /anim selfie, /anim modo fera, /anim dancinha viral.`;
       else if (ANIM_ESPECIAIS[normalizeText(q).trim()] && (!ANIM_ESPECIAIS[normalizeText(q).trim()].depoisDe || ANIM_ESPECIAIS[normalizeText(q).trim()].depoisDe(this))) {
         const esp = ANIM_ESPECIAIS[normalizeText(q).trim()];
-        const ok = esp.estado === 'esteroide' ? this.extaseAnabolico() : !this.work && this.behavior.request(esp.estado, { now: this.clock.now(), force: true });
-        text = ok ? `${esp.nome}. Assiste.` : 'Agora não. Tenta daqui a pouco.';
+        // O consolo vale no máximo uma vez por semana, por qualquer caminho (pedido de 01/12/2026).
+        const espera = esp.estado === 'dildo' ? this._esperaSemanal(this.progress.st.dildo?.ultimaVez) : 0;
+        const ok = !espera && (esp.estado === 'esteroide' ? this.extaseAnabolico() : esp.estado === 'dildo' ? this.pegadinhaDildo() : !this.work && this.behavior.request(esp.estado, { now: this.clock.now(), force: true }));
+        text = espera ? this._falaSemana(FALAS_CONSOLO_ESPERA, espera) : ok ? `${esp.nome}. Assiste.` : 'Agora não. Tenta daqui a pouco.';
       } else {
         const it = this.findCatalog(q);
         if (!it) text = 'Essa animação eu não tenho. E olha que eu tenho centenas. Tenta outro nome.';
@@ -4986,17 +4991,22 @@ export class Companion {
     const cfg = { ativo: true, inicio: 8, fim: 23, ...(st.dildo || {}) };
     const { due, state } = weeklyReminder(date, cfg, this.rng);
     const pode = this.started && !this.work && !this.fullscreenHidden && !this.lolHidden && !this.userHidden && !this.paused && !this.interaction;
-    const deliver = due && pode;
-    const next = { ...cfg, momento: state.momento, ...(deliver ? { ultimaSemana: state.ultimaSemana, vezes: (cfg.vezes || 0) + 1 } : {}) };
+    // No máximo uma vez a cada 7 dias (domingo e segunda seguidos não valem): espera a janela abrir.
+    const deliver = due && pode && semanaLivre(cfg.ultimaVez, date.getTime()) && this.pegadinhaDildo(this.clock.now(), date);
+    const next = { ...cfg, momento: state.momento, ...(deliver ? { ultimaSemana: state.ultimaSemana } : {}) };
+    if (deliver) Object.assign(next, { ultimaVez: st.dildo.ultimaVez, vezes: st.dildo.vezes });
     if (JSON.stringify(next) !== JSON.stringify(st.dildo || {})) { st.dildo = next; this.progress.save(st); }
-    if (deliver) this.pegadinhaDildo(this.clock.now());
     return deliver;
   }
 
-  /** Toca a pegadinha agora: animação, fala na pancada e uma hora enfaixado depois. */
-  pegadinhaDildo(now = this.clock.now()) {
+  /** Toca a pegadinha agora: animação, fala na pancada e uma hora enfaixado depois. Uma vez por semana. */
+  pegadinhaDildo(now = this.clock.now(), date = this.dateNow()) {
     if (this.work || this.fullscreenHidden) return false;
+    const st = this.progress.st;
+    if (!semanaLivre(st.dildo?.ultimaVez, date.getTime())) return false;
     if (!this.behavior.request('dildo', { now, force: true })) return false;
+    st.dildo = { ...(st.dildo || {}), ultimaVez: date.getTime(), vezes: (st.dildo?.vezes || 0) + 1 };
+    this.progress.save(st);
     this.clock.setTimeout(() => {
       const fala = FALAS_DILDO[Math.floor(this.rng() * FALAS_DILDO.length) % FALAS_DILDO.length];
       this.say(fala.replace('{nome}', this.personality.get().apelido || 'Manu'), 'speech');
@@ -5006,6 +5016,63 @@ export class Companion {
       this._applyLayout(true);
     }, DILDO_MS);
     return true;
+  }
+
+  /** Dias que faltam para a janela semanal abrir (0 = livre). */
+  _esperaSemanal(ultima, date = this.dateNow()) {
+    return diasParaLiberar(ultima, date.getTime());
+  }
+
+  _falaSemana(lista, dias) {
+    const f = lista[Math.floor(this.rng() * lista.length) % lista.length];
+    return f.replace('{dias}', diasTexto(dias)).replace('{nome}', this.personality.get().apelido || 'Manu');
+  }
+
+  /**
+   * Areia na praia (src/core/areia.js): easter egg raro. Vem pelos eventos secretos do RPG ou
+   * pela conversa ("meme da areia", "caga areia"...), no máximo uma vez por semana. Nunca no Modo
+   * Trabalho, foco, tela cheia, jogo, escondido ou pausado; qualquer interrupção (trabalho, tela
+   * cheia, arrastar, clique) corta na hora e o desenho solta tudo. `depois` fala no fim.
+   * Devolve { ok, motivo: 'agora' | 'semana', dias }.
+   */
+  areiaNaPraia({ now = this.clock.now(), date = this.dateNow(), depois = null } = {}) {
+    if (!this.areiaPodeAgora()) return { ok: false, motivo: 'agora' };
+    const st = this.progress.st;
+    const dias = this._esperaSemanal(st.areia?.ultimaVez, date);
+    if (dias) return { ok: false, motivo: 'semana', dias };
+    if (!this.behavior.request('areia', { now, force: true })) return { ok: false, motivo: 'agora' };
+    st.areia = { ...(st.areia || {}), ultimaVez: date.getTime(), vezes: (st.areia?.vezes || 0) + 1 };
+    this.progress.save(st);
+    this.hideBubble?.();
+    const inicio = this.clock.now();
+    // Fim: só fala se a cena foi até o fim (interrompida, não diz nada).
+    this.clock.setTimeout(() => {
+      if (this.behavior.state !== 'areia' || this.clock.now() - inicio > AREIA_MS) return;
+      this.clock.setTimeout(() => {
+        if (!this.areiaPodeAgora()) return;
+        if (typeof depois === 'function') depois();
+        else this.say(this._falaSemana(FALAS_AREIA, 0), 'speech');
+      }, 350);
+    }, AREIA_MS - 300);
+    return { ok: true };
+  }
+
+  /** Dá para assistir agora? (mesmas regras do Êxtase Anabólico). */
+  areiaPodeAgora() {
+    return !!this.started && !this.work && !this.focus && !this.game && !this.fullscreenHidden && !this.fullscreenIds?.length && !this.lolHidden && !this.userHidden && !this.paused && !this.ghost;
+  }
+
+  /** A areia já pode tocar (passou uma semana desde a última)? Usado pelos eventos secretos. */
+  areiaLivre(date = this.dateNow()) {
+    return this.areiaPodeAgora() && semanaLivre(this.progress.st.areia?.ultimaVez, date.getTime());
+  }
+
+  /** Pedido pela conversa: resposta curta e a cena, ou o motivo de não agora. */
+  _areiaPeloChat() {
+    const r = this.areiaNaPraia();
+    if (r.ok) return this._falaSemana(FALAS_AREIA_PEDIDO, 0);
+    if (r.motivo === 'semana') return this._falaSemana(FALAS_AREIA_ESPERA, r.dias);
+    return this._falaSemana(FALAS_AREIA_AGORA_NAO, 0);
   }
 
   /**

@@ -3,6 +3,16 @@
 // Só roda enquanto a animação toca; nada fica guardado depois.
 import { clonesDoViral, pixelDoViral } from '../../core/virais.js';
 
+// Areia na praia (src/core/areia.js): o desenho só é carregado quando a animação toca e a
+// simulação é solta assim que ela acaba (ou é interrompida).
+let areiaMod = null;
+let areiaCarga = null;
+/** Carrega o desenho da areia (o overlay chama ao receber a animação; medição e GIF esperam). */
+export function prepararAreia() {
+  areiaCarga ||= import('./areia-desenho.js').then((m) => { areiaMod = m; return m; }).catch(() => { areiaCarga = null; return null; });
+  return areiaCarga;
+}
+
 // A cópia herda o visual vestido, mas não os adereços nem o movimento do JoJo principal.
 function poseDaCopia(pose, extra) {
   const p = { ...pose };
@@ -54,6 +64,13 @@ export function desenharPixelado(ctx, desenhar, k = 4) {
 export function desenharComVirais(rig, ctx, pose, sample, opts) {
   const nome = sample?.name;
   const t = sample?.t ?? 0;
+  if (nome === 'areia') {
+    rig.draw(ctx, pose, opts);
+    if (areiaMod) areiaMod.desenharAreia(rig, ctx, pose, opts);
+    else prepararAreia();
+    return;
+  }
+  if (areiaMod?.areiaEmUso()) areiaMod.liberarAreia();
   desenharClones(rig, ctx, pose, nome, t, opts, true);
   if (pixelDoViral(nome, t)) desenharPixelado(ctx, (o) => rig.draw(o, pose, opts));
   else rig.draw(ctx, pose, opts);
