@@ -70,7 +70,12 @@ test('Windows: fullscreen e Central com escala Electron 150%, geometria nativa e
     const scale = await app.evaluate(() => globalThis.__jojo.primaryScale()); assert.ok(scale >= 1.4);
     const target = await app.evaluate(() => globalThis.__jojo.makeClickTarget({ x: 0, y: 0, width: 400, height: 300 }, { fullscreen: true }));
     try { await waitFor(app, () => globalThis.__jojo.companion.fullscreenHidden); }
-    catch (error) { error.message += JSON.stringify(await app.evaluate((_e, id) => ({ detector: globalThis.__jojo.fullscreenInfo(), scale: globalThis.__jojo.primaryScale(), target: globalThis.__jojo.targetBounds(id) }), target)); throw error; }
+    catch (error) {
+      // Diagnóstico: quais janelas do próprio app existem e qual tem o foco (a da frente pode não ser nossa).
+      error.message += JSON.stringify(await app.evaluate(({ BrowserWindow }, id) => ({ detector: globalThis.__jojo.fullscreenInfo(), scale: globalThis.__jojo.primaryScale(), target: globalThis.__jojo.targetBounds(id),
+        janelas: BrowserWindow.getAllWindows().map((w) => ({ id: w.id, titulo: w.getTitle(), bounds: w.getBounds(), visivel: w.isVisible(), foco: w.isFocused(), telaCheia: w.isFullScreen() })) }), target));
+      throw error;
+    }
     await app.evaluate((_e, id) => globalThis.__jojo.closeTarget(id), target);
     await waitFor(app, () => !globalThis.__jojo.companion.fullscreenHidden);
     console.log(`JOJO_DPI_EVIDENCE:${JSON.stringify({ scale, fullscreenThenRecovered: true })}`);
