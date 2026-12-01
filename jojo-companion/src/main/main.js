@@ -349,6 +349,7 @@ function main() {
     ipcMain.handle('jojo:get-assets', (e) => (fromOverlay(e) ? assets : null));
     ipcMain.on('jojo:animation-result', (e, id, ok) => fromOverlay(e) && Number.isSafeInteger(id) && overlay.resolveAnimation(id, ok === true));
     ipcMain.on('jojo:bubble-size', (e, id, size) => fromOverlay(e) && overlay.resolveMeasure(id, size));
+    ipcMain.on('jojo:bubble-fit', (e, text, size) => fromOverlay(e) && size && typeof size === 'object' && companion.ajustarBalao(String(text), { width: Number(size.width), height: Number(size.height) }));
     ipcMain.on('jojo:capture', (e, on) => fromOverlay(e) && companion.setCapture(!!on));
     ipcMain.on('jojo:activity', (e) => fromOverlay(e) && companion.noteActivity());
     ipcMain.on('jojo:interact', (e, a) => fromOverlay(e) && companion.interact(String(a)));

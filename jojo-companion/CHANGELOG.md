@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 0.48.5 — 2026-12-01
+
+### Correções
+- Texto do balão cortado: quando o balão era medido antes da janela do JoJo ficar pronta (ao abrir) ou com a
+  janela ocupada, o tamanho saía de uma conta que errava para menos e o fim do texto sumia na borda. A conta
+  ficou com folga, respeita quebras de linha e, se o texto ainda sobrar, o balão mede de novo e cresce até
+  caber, sem trocar a fala.
+- Fala que sumia antes de terminar de ler: o tempo máximo de um balão normal subiu de 9,5 s para 16 s
+  (falas com mais de 150 letras ficavam pouco tempo na tela).
+- Resposta da conversa parando no meio da frase: quando o modelo esgota o limite de tamanho, o JoJo termina
+  na última frase completa em vez de mostrar a frase pela metade. O mesmo vale para o corte de respostas
+  muito longas.
+- Medida de balão fora do normal não some mais com a fala: o tamanho é limitado e o balão longo rola.
+- Conversa: palavra muito comprida ou endereço sem espaço quebra a linha em vez de sair da caixa.
+
+### Como testar
+- Abrir o app e ver o cumprimento inicial: o texto aparece inteiro dentro do balão.
+- Conversar com o JoJo e pedir uma explicação: a resposta termina numa frase completa.
+- Aumentar o tamanho do balão nas Configurações e ver falas compridas: nada fica cortado e dá tempo de ler.
+
 ## 0.48.4 — 2026-11-28
 
 ### Correções

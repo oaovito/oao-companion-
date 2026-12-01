@@ -3,6 +3,7 @@
 // setIgnoreMouseEvents). Implementa o adaptador "overlay" usado pelo Companion.
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
+import { estimateBubble } from '../core/layout.js';
 
 export class OverlayWindow {
   constructor({ preloadPath, htmlPath, log, onBlur, onCrash }) {
@@ -200,8 +201,9 @@ export class OverlayWindow {
     const fn = this.pendingMeasure.get(id);
     if (!fn) return;
     this.pendingMeasure.delete(id);
-    const ok = size && Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0 && size.width < 1200 && size.height < 900;
-    fn(ok ? { width: Math.ceil(size.width), height: Math.ceil(size.height) } : null);
+    // Medida fora do normal não derruba a fala: limita (o balão longo rola) em vez de sumir com ela.
+    const ok = size && Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0;
+    fn(ok ? { width: Math.ceil(Math.min(size.width, 1200)), height: Math.ceil(Math.min(size.height, 900)) } : null);
   }
 
   /** Converte um ponto da janela para coordenadas de tela (DIP). */
@@ -236,13 +238,5 @@ export class OverlayWindow {
   }
 }
 
-function estimateBubble({ text, scale = 1, longo = false }) {
-  const chars = String(text || '').length;
-  const largura = longo ? 400 : 260;
-  const w = Math.min(largura, 48 + chars * 7.2) * scale;
-  const lines = Math.max(1, Math.ceil((chars * 7.2) / (largura - 40)));
-  const h = (30 + lines * 20) * scale;
-  return { width: Math.round(w), height: Math.round(longo ? Math.min(h, 240 * scale) : h) };
-}
 
 export const OVERLAY_HTML = (root) => path.join(root, 'src', 'renderer', 'overlay', 'index.html');

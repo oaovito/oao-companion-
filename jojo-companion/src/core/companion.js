@@ -1183,6 +1183,22 @@ export class Companion {
     return true;
   }
 
+  /**
+   * O overlay viu o texto do balão sobrando (medida feita antes do renderer ficar pronto,
+   * estimada ou com fonte diferente): cresce o balão até caber, sem trocar a fala nem o tempo.
+   */
+  ajustarBalao(text, size) {
+    const b = this.bubble;
+    if (!b || b.text !== text || !size) return false;
+    const w = Math.ceil(Math.min(1200, Number(size.width)));
+    const h = Math.ceil(Math.min(900, Number(size.height)));
+    if (!(w > 0 && h > 0)) return false;
+    if (w <= b.size.width && h <= b.size.height) return false;
+    b.size = { width: Math.max(w, b.size.width), height: Math.max(h, b.size.height) };
+    this._applyLayout(true);
+    return true;
+  }
+
   _remeasureBubble() {
     const b = this.bubble;
     if (!b) return;

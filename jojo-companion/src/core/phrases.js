@@ -84,7 +84,8 @@ export class PhraseBook {
 }
 
 /** Tempo de leitura proporcional ao tamanho do texto (ms). */
-export function readingTimeMs(text, { min = 2400, max = 9500, perChar = 55, base = 1400 } = {}) {
+// Teto de 16 s: com 9,5 s uma fala de 150+ letras sumia antes de terminar de ler.
+export function readingTimeMs(text, { min = 2400, max = 16000, perChar = 55, base = 1400 } = {}) {
   const t = base + String(text || '').length * perChar;
   return Math.max(min, Math.min(max, t));
 }

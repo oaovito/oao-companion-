@@ -278,7 +278,28 @@ function renderBubble(s) {
     bubbleEl.dataset.manual = '';
     rolarBalao(b);
   }
+  conferirEncaixe(b);
   drawTail(b);
+}
+
+// O texto tem de caber inteiro no balão curto. Se a medida veio estimada (renderer abrindo
+// ou ocupado) ou ficou menor, mede de novo e pede o tamanho certo; uma vez por fala e tamanho.
+function conferirEncaixe(b) {
+  if (b.longo) return; // o longo rola
+  const chave = `${b.text}|${b.rect.width}x${b.rect.height}`;
+  if (bubbleEl.dataset.fit === chave) return;
+  bubbleEl.dataset.fit = chave;
+  if (bubbleEl.scrollHeight <= bubbleEl.clientHeight + 1 && bubbleEl.scrollWidth <= bubbleEl.clientWidth + 1) return;
+  measureEl.className = `bubble ${b.kind || 'speech'}`;
+  applyBubbleScale(measureEl, b.scale || 1, false);
+  measureEl.textContent = b.text;
+  const r = measureEl.getBoundingClientRect();
+  const largura = Math.max(Math.ceil(r.width) + 4, b.rect.width);
+  // Na largura atual o texto pode quebrar em mais linhas: mede também a altura nela.
+  measureEl.style.width = `${largura - 4}px`;
+  const alto = measureEl.getBoundingClientRect().height;
+  measureEl.style.width = '';
+  api.reportBubbleFit(b.text, { width: largura, height: Math.ceil(alto) + 4 });
 }
 
 // Leitura de resposta longa sem precisar clicar: depois de 2,5 s o texto desce devagar

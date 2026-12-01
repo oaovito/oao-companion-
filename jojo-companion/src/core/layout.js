@@ -106,3 +106,22 @@ export function composeWindow(jojoBox, attachments) {
   const rel = (r) => (r ? { x: r.x - bounds.x, y: r.y - bounds.y, width: r.width, height: r.height } : null);
   return { bounds, rel };
 }
+
+/**
+ * Tamanho do balão sem o renderer (abrindo ou ocupado): estimativa com folga, para o texto
+ * nunca ficar cortado. Conta as quebras de linha e o desperdício da quebra por palavra; quando
+ * o renderer desenha o balão, ele mede de verdade e corrige (`ajustarBalao`).
+ */
+export function estimateBubble({ text, scale = 1, longo = false }) {
+  const t = String(text || '');
+  const largura = longo ? 400 : 260;
+  const util = largura - 31; // padding 13+13 e borda 2,5+2,5
+  const porChar = 8.6; // Segoe UI semibold 15 px, com folga
+  const paragrafos = t.split('\n');
+  const maior = Math.max(...paragrafos.map((p) => p.length));
+  let lines = 0;
+  for (const p of paragrafos) lines += Math.max(1, Math.ceil((p.length * porChar) / (util * 0.9)));
+  const w = Math.min(largura, 31 + maior * porChar + 4) * scale;
+  const h = (22 + lines * 20 + 4) * scale;
+  return { width: Math.ceil(w), height: Math.ceil(longo ? Math.min(h, 240 * scale) : h) };
+}
