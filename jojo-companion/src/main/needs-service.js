@@ -3,6 +3,45 @@ import { AtomicState } from '../core/atomic-state.js';
 import { Needs, emptyNeeds, validateNeeds } from '../core/needs.js';
 import { FAVORITO, ANIM_FAVORITO_ID, registrarFavorito } from '../core/monster.js';
 
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Apelidos de itens do cardápio que ela usa na conversa (o nome completo sempre vale). */
+const APELIDOS = {
+  monsterOriginal: ['monster', 'monster verde', 'monster normal', 'monster tradicional'],
+  monsterUltra: ['monster branco', 'monster ultra branco', 'monster zero branco'],
+  monsterMangoLoco: ['mango loco', 'monster de manga', 'monster azul'],
+  monsterPipelinePunch: ['pipeline punch', 'pipeline', 'monster rosa'],
+  monsterKhaotic: ['khaotic', 'monster laranja', 'juice khaotic'],
+  monsterUltraViolet: ['ultra violet', 'monster roxo', 'monster violeta'],
+  agua: ['agua', 'aguinha', 'copo de agua', 'garrafa de agua'],
+  shakeWhey: ['whey', 'shake', 'shake de proteina'],
+  energetico: ['energetico', 'red bull'],
+  refrigerante: ['refri', 'refrigerante', 'coca', 'coca cola', 'guarana'],
+  cafe: ['cafe', 'cafezinho', 'expresso'],
+};
+/**
+ * Ela dando comida/bebida do cardápio na conversa: "toma um monster branco", "bebe água",
+ * "te trouxe um café", "quer um sushi?". Devolve o item ou null (pergunta sobre ela mesma não conta).
+ */
+export function comidaDoTexto(texto, foods) {
+  const n = semAcento(texto).replace(/[!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = n.match(/^(?:jojo\s+)?(?:toma|tome|bebe|beba|come|coma|engole|pega|aqui|olha|te dei|te dou|vou te dar|trouxe|te trouxe|comprei|quer|bora tomar|toma ai|toma la)\s+(?:ai\s+|la\s+|pra voce\s+|pra vc\s+)?(?:(?:um|uma|o|a|esse|essa|este|esta|mais um|mais uma|seu|sua|teu|tua|1)\s+)?(.+?)\??$/);
+  if (!m) return null;
+  const resto = ` ${m[1].replace(/\b(pra|para) (voce|vc|ti|tu|o jojo)\b/g, ' ').replace(/\b(gelad[oa]|quentinh[oa]|bem|ai|la|jojo|por favor|de presente)\b/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  let melhor = null;
+  for (const f of foods || []) {
+    const nomes = [semAcento(f.name), semAcento(f.name).replace(/\s*\(.*?\)\s*/g, ' ').trim(), ...(APELIDOS[f.id] || [])];
+    const p = /\((.+?)\)/.exec(semAcento(f.name)); if (p) nomes.push(`${semAcento(f.name).split(' ')[0]} ${p[1]}`);
+    for (const a of nomes) {
+      if (!a || !resto.includes(` ${a} `)) continue;
+      // O resto precisa ser praticamente só a comida (no máximo duas palavras a mais).
+      const sobra = resto.replace(` ${a} `, ' ').trim().split(' ').filter(Boolean).length;
+      if (sobra > 2) continue;
+      if (!melhor || a.length > melhor.len) melhor = { id: f.id, len: a.length };
+    }
+  }
+  return melhor ? { id: melhor.id } : null;
+}
+
 export function createNeedsService({ userData, companion, store, foods, balance, ipcMain, fromApp, fromOverlay, notify, log }) {
   const disk = new AtomicState(path.join(userData, 'needs.json'), { validate: validateNeeds, defaults: emptyNeeds, log });
   const canExpress = (related = false) => companion._canNag() && !companion.focus && !companion.game && !companion.fullscreenIds?.length && !(companion.bubble && !related) && !companion.chatQueue && !companion.dragging && !['fleeing', 'hidden'].includes(companion.avoid.state);
@@ -31,19 +70,46 @@ export function createNeedsService({ userData, companion, store, foods, balance,
   // JOJOcoins do segredo esperam a carteira (a loja abre depois das necessidades).
   const entregarMoedas = () => { if (companion.loja?.creditar) { try { model.entregarMoedas(x => companion.loja.creditar(x)); } catch { /* tenta de novo no próximo minuto */ } } };
   /** O favorito secreto (Monster branco): animação própria, fala e recompensa; nada na interface entrega. */
-  function favorito() {
+  // A animação do favorito nunca se perde (relato de 29/11/2026: ela deu o branco e nada apareceu).
+  // Se agora não dá (resposta do chat em andamento, desviando do cursor, outra fala, arrastando),
+  // ela fica guardada e toca assim que der, por até 15 min. Trabalho, foco e tela cheia esperam também.
+  let favoritoPendente = null;
+  const podeFavorito = () => companion._canNag() && !companion.focus && !companion.game && !companion.fullscreenIds?.length && !companion.dragging && !['fleeing', 'hidden'].includes(companion.avoid.state);
+  function tocarFavorito(fala, { falar = true } = {}) {
+    if (!podeFavorito() || !companion.playCatalog(ANIM_FAVORITO_ID, { source: 'pedido', speak: false })) return false;
+    companion.effect = null;
+    if (falar && fala) companion.clock.setTimeout(() => { if (podeFavorito()) companion.say(fala, 'speech'); }, 5600);
+    return true;
+  }
+  function tentarFavoritoPendente() {
+    const p = favoritoPendente;
+    if (!p) return;
+    if (companion.clock.now() > p.ate) { favoritoPendente = null; return; }
+    if (tocarFavorito(p.fala, { falar: p.falar })) favoritoPendente = null;
+    else companion.clock.setTimeout(tentarFavoritoPendente, 2000);
+  }
+  function favorito({ viaChat = false } = {}) {
     let r = null;
     try { r = model.segredo('monsterFavorito', registrarFavorito); } catch { log('warn', 'Segredo do favorito não confirmado no disco.'); return null; }
     entregarMoedas();
-    if (canExpress(true) && companion.playCatalog(ANIM_FAVORITO_ID, { source: 'pedido', speak: false })) {
-      companion.effect = null;
-      companion.clock.setTimeout(() => { if (canExpress(true)) companion.say(r.fala, 'speech'); }, 5600);
-    } else if (canExpress(true)) companion.say(r.fala, 'speech');
+    // Pelo chat a fala vai na resposta; a animação toca logo depois da resposta sair.
+    if (viaChat || !tocarFavorito(r.fala)) {
+      const nova = !favoritoPendente;
+      favoritoPendente = { fala: r.fala, falar: !viaChat, ate: companion.clock.now() + 15 * 60000 };
+      if (nova) companion.clock.setTimeout(tentarFavoritoPendente, viaChat ? 600 : 2000);
+    }
     return r;
   }
-  function feed(id, { legacy = false } = {}) {
+  function feed(id, { legacy = false, viaChat = false } = {}) {
     const result = model.feed(id);
-    if (result.fed && id === FAVORITO && !legacy) { result.segredo = !!favorito(); update(); return result; }
+    if (result.fed && id === FAVORITO && !legacy) { const r = favorito({ viaChat }); result.segredo = !!r; if (r) result.text = r.fala; update(); return result; }
+    if (result.fed && viaChat) {
+      // Pelo chat: a resposta é a fala da comida; a animação de comer toca junto.
+      companion.effect = { name: 'food', kind: id, until: companion.clock.now() + 3400 };
+      companion.playCatalog(result.animation, { source: 'pedido', speak: false });
+      companion.progress.count('comidasDiferentes', Object.keys(model.st.foods).length, true);
+      update(); return result;
+    }
     if (result.fed) {
       const achievements = companion.progress.count('comidasDiferentes', Object.keys(model.st.foods).length, true);
       const epoch = ++feedEpoch; const context = companion.visualContext;
@@ -73,6 +139,12 @@ export function createNeedsService({ userData, companion, store, foods, balance,
       const s = model.snapshot(); return `${s.hungerState}. Saciedade ${s.hunger}/100, saúde ${s.health}/100, higiene ${s.hygiene}/100. ${s.ill ? 'Preciso de comida e cuidado. É a mecânica do meu aquário, sem plantão médico.' : 'Meus registros, sem inventar drama.'}`;
     }
     if (/^(?:abre|abrir|mostra|mostrar) (?:o |meu |seu )?(?:aquario|cardapio|painel de cuidados)/.test(n)) { companion.openApp('cuidados'); return 'Cuidados e cardápio abertos na Central. Escolha o alimento; eu cuido da avaliação severa.'; }
+    // Dar comida ou bebida do cardápio pela conversa ("toma um monster branco", "bebe água").
+    const dado = comidaDoTexto(n, foods);
+    if (dado) {
+      let r; try { r = feed(dado.id, { viaChat: true }); } catch { return 'Não consegui registrar isso no cardápio agora. Tenta pela Central.'; }
+      return r.text;
+    }
     return null;
   };
   const beforeTick = companion.onRoutineTick; let complaintAt = 0, lastState = model.hungerState(), preDigestion = null;
@@ -85,7 +157,7 @@ export function createNeedsService({ userData, companion, store, foods, balance,
       if (active && nextDigestion && preDigestion !== nextDigestion.id && canExpress()) {
         companion.playCatalog('needsPreCoco', { source: 'evento', speak: false }); preDigestion = nextDigestion.id;
       }
-      const result = model.tick({ active }); model.drain(); entregarMoedas();
+      const result = model.tick({ active }); model.drain(); entregarMoedas(); tentarFavoritoPendente();
       if (result.spawned.length && canExpress()) {
         const type = result.spawned[0].type;
         companion.playCatalog(type === 'legendary' ? 'needsLendario' : ['gold', 'flaming', 'radioactive'].includes(type) ? 'needsRaro' : 'needsCoco', { source: 'evento', speak: false });

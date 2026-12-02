@@ -132,6 +132,9 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
   continua combinável no guarda-roupa. Animação com fantasia (`ehAnimFantasia`) esconde as peças vestidas no overlay.
 - **Jogos** (19/11/2026): 50 visuais `jg01`–`jg50` (coleção `jogos`, níveis 3+4i), fantasia inteira + animação `jogo_<id>`;
   dados em `scripts/jogos-dados.mjs` → `progressao.json` (mesmo formato dos memes BR). Sem League of Legends.
+- **Padrão Areia** (01/12/2026): qualidade técnica da Areia é o padrão de TODAS as animações (30 qps, antecipação,
+  assentamento, rosto vivo, respiração); `src/core/padrao-areia.js` aplicado em `montarAnimacoes`; auditoria com nota
+  mínima 85. Doc `jojo-companion/docs/PADRAO_AREIA.md`.
 - **Êxtase Anabólico** (estado `esteroide`, 15 s; `src/core/esteroide.js`): peças st* numa cópia do rig (aura atrás de tudo),
   animação gravada no JSON por `node scripts/esteroide-anim.mjs`; `stMusculo` multiplica `nvCorpo` no overlay; balões por
   `BALOES_ESTEROIDE`; bloqueado em Trabalho/foco/tela cheia. Peças de rig aceitam `text` (rótulo desenhado com fillText).
@@ -167,6 +170,12 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
   `cat_mn01` e rende JOJOcoins/XP (descoberta + 1×/dia). Nunca dar pista do favorito na interface nem nas notas da versão.
 - Pegadinha semanal (estado `dildo`, 6,5 s; `src/core/dildo.js`): consolo gigante cai na cabeça, traumatismo craniano de
   desenho, uma vez por semana em momento sorteado (8h–23h), também no foco; Modo Trabalho/tela cheia esperam; 1 h enfaixado depois.
+  Desde 01/12/2026: no máximo uma vez a cada 7 dias corridos, inclusive pelo `/anim consolo`.
+- **Areia na praia** (easter egg, estado `areia`, 11,5 s a 30 qps; `src/core/areia.js`, desenho sob demanda em
+  `renderer/shared/areia-desenho.js`, doc `jojo-companion/docs/AREIA.md`): o meme do homem que solta areia pelo cu na
+  praia, com o JoJo de costas; montanha que o levanta, grãos com teto de 900. Pela conversa ("meme da areia", "caga
+  areia") ou pelo segredo `areiaNaPraia` do RPG; "cu de areia" toca sempre (fora da cota semanal) com o balão "Essa foi só pra você."; nunca em Trabalho/foco/tela cheia; **no máximo 1× a cada 7 dias**
+  (o consolo também). Segredo: nada nas notas da versão além de "um segredo novo".
 - "Eu sou bonita?" (e variações): olhos de coração, cai de costas com 😵 e responde "É." no
   último suspiro (estado `smitten`, 6 s).
 - Idle nunca parado: toda animação de repouso respira, balança braços e inclina a cabeça, preservando o modelo original com pernas e sem cauda.

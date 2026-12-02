@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { launch, quit, waitFor } from './feature-helpers.mjs';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 test('correções Windows: três cenas pela Central, fullscreen real/saída, janelas próprias e recuperação de renderer/detector', { timeout: 150000 }, async () => {
@@ -70,7 +71,14 @@ test('Windows: fullscreen e Central com escala Electron 150%, geometria nativa e
     const scale = await app.evaluate(() => globalThis.__jojo.primaryScale()); assert.ok(scale >= 1.4);
     const target = await app.evaluate(() => globalThis.__jojo.makeClickTarget({ x: 0, y: 0, width: 400, height: 300 }, { fullscreen: true }));
     try { await waitFor(app, () => globalThis.__jojo.companion.fullscreenHidden); }
-    catch (error) { error.message += JSON.stringify(await app.evaluate((_e, id) => ({ detector: globalThis.__jojo.fullscreenInfo(), scale: globalThis.__jojo.primaryScale(), target: globalThis.__jojo.targetBounds(id) }), target)); throw error; }
+    catch (error) {
+      // Diagnóstico: quais janelas do próprio app existem e qual tem o foco (a da frente pode não ser nossa).
+      error.message += JSON.stringify(await app.evaluate(({ BrowserWindow }, id) => ({ detector: globalThis.__jojo.fullscreenInfo(), scale: globalThis.__jojo.primaryScale(), target: globalThis.__jojo.targetBounds(id),
+        janelas: BrowserWindow.getAllWindows().map((w) => ({ id: w.id, titulo: w.getTitle(), bounds: w.getBounds(), visivel: w.isVisible(), foco: w.isFocused(), telaCheia: w.isFullScreen() })) }), target));
+      // Janelas de outros programas abertas na máquina do teste (a da frente pode ser de fora do JoJo).
+      try { error.message += ' outros=' + execFileSync('powershell', ['-NoProfile', '-Command', 'Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { $_.ProcessName + "|" + $_.MainWindowTitle } | ConvertTo-Json -Compress'], { encoding: 'utf8', timeout: 15000 }).trim(); } catch (e) { error.message += ' outros=? ' + e.message; }
+      throw error;
+    }
     await app.evaluate((_e, id) => globalThis.__jojo.closeTarget(id), target);
     await waitFor(app, () => !globalThis.__jojo.companion.fullscreenHidden);
     console.log(`JOJO_DPI_EVIDENCE:${JSON.stringify({ scale, fullscreenThenRecovered: true })}`);

@@ -9,7 +9,8 @@ import { rigComDildo } from '../../core/dildo.js';
 import { rigComEsteroide } from '../../core/esteroide.js';
 import { rigComVirais } from '../../core/virais.js';
 import { rigComRituais } from '../../core/rituais.js';
-import { desenharComVirais } from '../shared/virais-desenho.js';
+import { desenharComVirais, prepararAreia } from '../shared/virais-desenho.js';
+import { rigComAreia } from '../../core/areia.js';
 import { rigComTimers } from '../../core/timer-anims.js';
 import { rigComClima } from '../../core/clima-anims.js';
 import { rigComMonster } from '../../core/monster.js';
@@ -95,7 +96,8 @@ async function init() {
   // Peças dos visuais por nível entram no rig; cada uma só aparece com o canal dela ligado.
   // Loja de JOJOcoins: visuais, objetos, aura e forma Megalodon (peças só com o canal ligado).
   // Animes: roupa do kit, acessórios e efeitos dos pacotes temáticos (cores do pacote em rig.extra).
-  rig = new RigRenderer(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis))))))))))));
+  // A areia na praia esconde o JoJo de frente enquanto o modelo de costas aparece (por último: vale para todos os grupos).
+  rig = new RigRenderer(rigComAreia(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis)))))))))))));
   effects = new Effects({ ground: rig.ground, center: rig.box.width / 2 });
   lojaFx = new LojaFx({ ground: rig.ground, center: rig.box.width / 2 });
   effects.loadFoods(assets.foods || []);
@@ -143,6 +145,8 @@ function resize() {
 // ------------------------------------------------------------------ estado vindo do main
 
 function onState(s) {
+  // Areia na praia: o desenho (montanha e grãos) só carrega quando a cena vai tocar.
+  if (s && s.anim === 'areia') prepararAreia();
   const prev = state;
   state = s;
   const now = performance.now();
@@ -278,7 +282,28 @@ function renderBubble(s) {
     bubbleEl.dataset.manual = '';
     rolarBalao(b);
   }
+  conferirEncaixe(b);
   drawTail(b);
+}
+
+// O texto tem de caber inteiro no balão curto. Se a medida veio estimada (renderer abrindo
+// ou ocupado) ou ficou menor, mede de novo e pede o tamanho certo; uma vez por fala e tamanho.
+function conferirEncaixe(b) {
+  if (b.longo) return; // o longo rola
+  const chave = `${b.text}|${b.rect.width}x${b.rect.height}`;
+  if (bubbleEl.dataset.fit === chave) return;
+  bubbleEl.dataset.fit = chave;
+  if (bubbleEl.scrollHeight <= bubbleEl.clientHeight + 1 && bubbleEl.scrollWidth <= bubbleEl.clientWidth + 1) return;
+  measureEl.className = `bubble ${b.kind || 'speech'}`;
+  applyBubbleScale(measureEl, b.scale || 1, false);
+  measureEl.textContent = b.text;
+  const r = measureEl.getBoundingClientRect();
+  const largura = Math.max(Math.ceil(r.width) + 4, b.rect.width);
+  // Na largura atual o texto pode quebrar em mais linhas: mede também a altura nela.
+  measureEl.style.width = `${largura - 4}px`;
+  const alto = measureEl.getBoundingClientRect().height;
+  measureEl.style.width = '';
+  api.reportBubbleFit(b.text, { width: largura, height: Math.ceil(alto) + 4 });
 }
 
 // Leitura de resposta longa sem precisar clicar: depois de 2,5 s o texto desce devagar
@@ -477,8 +502,8 @@ function targetFps() {
   if (state.anim === 'sleep') return 15;
   // Modo Trabalho: meditação lenta, poucos quadros (leve e discreto).
   if (state.work) return state.moving ? 30 : 8;
-  if (turnStart >= 0 || effects.busy || lojaFx.busy || state.effect || state.talking || state.interaction) return 30;
-  return 24;
+  // Padrão Areia (01/12/2026): toda animação a 30 qps.
+  return 30;
 }
 
 function frame(now) {

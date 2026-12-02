@@ -80,7 +80,10 @@ export function createRpgService({ userData, companion, needsService = null, ipc
     try { out = rpg.evento(tipo, n, { needs: companion.needs, ...ctx }); } catch { log('warn', 'RPG: evento não confirmado no disco.'); return null; }
     entregar();
     const txt = resumo(out);
-    if (txt) falar(txt, animDe(out));
+    // Missão secreta é desbloqueio: carimbo + animação + fala, guardada se agora não dá (antes,
+    // fora de hora, ela passava em silêncio e nunca mais aparecia).
+    if (out?.secretas?.length) out.secretas.forEach((s, i) => companion.celebrarDesbloqueio?.({ nome: `Missão secreta: ${s.nome}`, fala: i === 0 ? txt : null, anim: 'rpg_segredo' }));
+    else if (txt) falar(txt, animDe(out));
     else if (out?.doencas?.length) falar(`Ficou com ${out.doencas.join(', ')}. Água, comida boa e cuidado resolvem.`, 'rpg_doente');
     return out;
   }
@@ -186,9 +189,16 @@ export function createRpgService({ userData, companion, needsService = null, ipc
       if (ativo) {
         minutosAtivos++;
         if (minutosAtivos % 10 === 0) {
-          const s = rpg.checarSegredos({ categoria: companion.appCategoria || null, clima: climaParaRpg(companion.climaAgora), ausenciaHoras: ausenciaUsada ? 0 : ausenciaHoras, streak: p.st.contas?.streak || 0 });
+          const livres = companion.areiaLivre?.() ? ['areia'] : [];
+          const s = rpg.checarSegredos({ categoria: companion.appCategoria || null, clima: climaParaRpg(companion.climaAgora), ausenciaHoras: ausenciaUsada ? 0 : ausenciaHoras, streak: p.st.contas?.streak || 0, livres });
           ausenciaUsada = true;
-          if (s && s.novo) { entregar(); companion.celebrarDesbloqueio({ nome: `Segredo: ${s.segredo.nome}`, fala: `Segredo! ${s.segredo.nome}: ${s.texto}${resumo(s) ? ` ${resumo(s)}` : ''}`, anim: s.anim || 'rpg_segredo' }); }
+          // Areia na praia: a cena toca primeiro; a frase do segredo (e o carimbo, se for a primeira vez) vêm no fim.
+          if (s && s.segredo.estado === 'areia') {
+            entregar();
+            const fala = `${s.novo ? 'Segredo! ' : ''}${s.segredo.nome}: ${s.texto}${resumo(s) ? ` ${resumo(s)}` : ''}`;
+            const depois = () => (s.novo ? companion.celebrarDesbloqueio({ nome: `Segredo: ${s.segredo.nome}`, fala, soCarimbo: true }) : companion.say(fala, 'speech'));
+            if (!companion.areiaNaPraia({ depois }).ok) falar(fala, s.anim);
+          } else if (s && s.novo) { entregar(); companion.celebrarDesbloqueio({ nome: `Segredo: ${s.segredo.nome}`, fala: `Segredo! ${s.segredo.nome}: ${s.texto}${resumo(s) ? ` ${resumo(s)}` : ''}`, anim: s.anim || 'rpg_segredo' }); }
           else if (s) { entregar(); falar(`${s.novo ? 'Segredo! ' : ''}${s.segredo.nome}: ${s.texto}${resumo(s) ? ` ${resumo(s)}` : ''}`, s.anim || 'rpg_segredo'); }
         }
         pedido(hora);

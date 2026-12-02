@@ -135,6 +135,12 @@ export function createAnimeService({ userData, companion, ipcMain, fromApp, shel
           result = r.ok ? { ok: true, texto: companion._animeRespostaRegistro(r, { manual: true }) } : r;
           break;
         }
+        case 'lote': {
+          const r = acomp.registrarLote({ anime: id(req.id), ate: id(req.ate) || null });
+          result = r.ok ? { ok: true, texto: companion._animeRespostaLote(r) } : r;
+          if (r.ok && result.texto) companion.say(result.texto, 'speech');
+          break;
+        }
         case 'corrigir': {
           const r = acomp.corrigir(String(req.registro || '').slice(0, 20));
           if (r.ok && companion.loja) for (const x of r.estornos) companion.loja.estornar(x);

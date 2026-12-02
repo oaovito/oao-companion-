@@ -7,7 +7,14 @@ const EASE = {
   out: (t) => 1 - (1 - t) * (1 - t),
   in: (t) => t * t,
   step: () => 0,
+  // Padrão Areia (01/12/2026): assentamento com leve passada do ponto (follow-through) e
+  // antecipação (recua antes de ir). `back` passa ~6% do caminho e volta.
+  back: (t) => { const c = 1.3, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; },
+  antecipa: (t) => { const c = 1.3; return (c + 1) * t * t * t - c * t * t; },
+  outCubic: (t) => 1 - (1 - t) ** 3,
+  inCubic: (t) => t * t * t,
 };
+export const EASES = Object.keys(EASE);
 
 export class Animator {
   constructor(data, { rng = Math.random } = {}) {
@@ -122,7 +129,7 @@ export class Animator {
       name: this.current.name,
       t,
       done: !anim.loop && now - start >= dur,
-      flags: { z: !!anim.z, dust: anim.dust || false, sparkle: anim.sparkle || false, mark: anim.mark || null, hearts: !!anim.hearts, sweat: !!anim.sweat, stink: !!anim.stink, fx: anim.fx || null, palavras: anim.palavras || null },
+      flags: { z: !!anim.z, dust: anim.dust || false, sparkle: anim.sparkle || false, mark: anim.mark || null, hearts: !!anim.hearts, sweat: !!anim.sweat, stink: !!anim.stink, fx: anim.fx || null, palavras: anim.palavras || null, golpe: anim.golpe || null },
     };
   }
 

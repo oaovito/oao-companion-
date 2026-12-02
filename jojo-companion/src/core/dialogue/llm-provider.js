@@ -9,7 +9,7 @@ import { blocoPesquisa } from './pesquisa.js';
 import { PERSONALITY_DEFAULTS, personaJoJo, regraSaude } from '../personality.js';
 import { situacaoSaude } from '../saude.js';
 import { historicoRelevante, pedidoAoApp, correcaoPessoal, termosDaCorrecao, conversaPessoal, recusouPiada } from './coherence.js';
-import { DialogueProvider, ALLOWED_ACTIONS } from './provider.js';
+import { DialogueProvider, ALLOWED_ACTIONS, fecharFrase } from './provider.js';
 import { LOCAL_MODEL, LOCAL_CONTEXT, LOCAL_KEEP_ALIVE, LOCAL_MODEL_LABEL } from './local-model.js';
 import { isEnglish } from './english.js';
 import { respostaPudica } from '../identidade.js';
@@ -485,7 +485,10 @@ export class LlmProvider extends DialogueProvider {
         body: JSON.stringify({ model: modelo, messages, stream: true, ...(/^qwen3(?:\.5)?:/.test(modelo) && !/instruct/.test(modelo) ? { think: false } : {}), ...(structured ? { format: 'json' } : {}), keep_alive: OLLAMA_OPTS.keepAlive, options: { ...opts, temperature: corrigir ? 0.55 : 0.3, presence_penalty: 0, repeat_penalty: 1.05, ...(!structured && endStops ? { stop: [...endStops, `[${this.getProfile().nomeCompanion || 'JoJo'}`, `*${this.getProfile().nomeCompanion || 'JoJo'}`] } : {}) } }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      content = await readNdjson(res, (piece) => onDelta && onDelta(piece));
+      const info = {};
+      content = await readNdjson(res, (piece) => onDelta && onDelta(piece), info);
+      // Parou no limite de tokens: o balão não pode mostrar frase pela metade.
+      if (info.cortada && !structured) content = fecharFrase(content);
     } catch (e) {
       const error = new Error(e.name === 'AbortError' ? 'tempo esgotado' : e.message);
       if (signal?.reason === 'conversation-superseded') error.cancelled = true;
@@ -578,7 +581,8 @@ export class LlmProvider extends DialogueProvider {
     } finally {
       clearTimeout(t);
     }
-    const content = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : null;
+    let content = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : null;
+    if (content && data.choices[0].finish_reason === 'length' && !/^\s*\{/.test(content)) content = fecharFrase(content);
     const parsed = parseLlmReply(content);
     if (!parsed) { const e = new Error('resposta vazia ou JSON incompleto'); e.respostaInvalida = true; throw e; }
     const why = outOfCharacter(parsed.text);
@@ -587,8 +591,11 @@ export class LlmProvider extends DialogueProvider {
   }
 }
 
-/** Lê a resposta em streaming do Ollama (uma linha JSON por pedaço) e devolve o texto inteiro. */
-export async function readNdjson(res, onPiece = () => {}) {
+/**
+ * Lê a resposta em streaming do Ollama (uma linha JSON por pedaço) e devolve o texto inteiro.
+ * `info.cortada` fica true quando o modelo parou pelo limite de tokens (done_reason "length").
+ */
+export async function readNdjson(res, onPiece = () => {}, info = {}) {
   let out = '';
   const take = (line) => {
     const l = line.trim();
@@ -600,6 +607,7 @@ export async function readNdjson(res, onPiece = () => {}) {
       return;
     }
     if (j.error) throw new Error(String(j.error));
+    if (j.done && j.done_reason === 'length') info.cortada = true;
     const piece = (j.message && j.message.content) || '';
     if (piece) {
       out += piece;

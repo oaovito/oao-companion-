@@ -122,6 +122,11 @@ export function ultimoDisponivel(a, agora) {
   return a.episodios || Infinity;
 }
 
+/** Obras de 100+ episódios com a temporada inteira registrada (uma por anime). */
+function contarLongas(st) {
+  return Object.values(st.animes || {}).filter((a) => a.formato !== 'MOVIE' && a.prog?.temporadaConcluida && (a.episodios || 0) >= LIMITES_ANIME.obraLongaEps).length;
+}
+
 export class AcompanhamentoAnime {
   /**
    * @param {object} o
@@ -597,8 +602,9 @@ export class AcompanhamentoAnime {
             const v = creditaBonus(recId(`serie:${anime}`), RECOMPENSA.serie, `Anime concluído: ${a.titulo}`);
             if (v) bonus.push({ id: 'serie', valor: v });
             st.stats.series += 1; conquistasContas.animeSeries = st.stats.series;
-            if ((a.episodios || 0) >= LIMITES_ANIME.obraLongaEps) { st.stats.longas += 1; conquistasContas.animeLongas = st.stats.longas; }
           }
+          // Obra longa: temporada de 100+ episódios inteira, mesmo com continuação (Naruto, Bleach…).
+          if (concluiuTemporada && (a.episodios || 0) >= LIMITES_ANIME.obraLongaEps && !a.prog.obraLonga) { a.prog.obraLonga = true; st.stats.longas = contarLongas(st); conquistasContas.animeLongas = st.stats.longas; }
         }
       }
       // Estatísticas reais.
@@ -624,6 +630,70 @@ export class AcompanhamentoAnime {
       if (st.sessao) st.sessao = null;
       return { ok: true, registro: reg, creditos, reservados, concluiuTemporada, concluiuSerie, contas: conquistasContas };
     });
+  }
+
+  /**
+   * Marca de uma vez os episódios que ela já viu (anime já completo, ou "até o episódio N"):
+   * todos os que já saíram de `de` até `ate` (padrão: o último disponível), sem repetir os já
+   * registrados. Conta nas estatísticas e nas conquistas; JOJOcoins não (é o passado dela,
+   * sem tempo real de tela), exceto o que a economia decidir por cima. Um registro só no histórico.
+   */
+  registrarLote({ anime, de = 1, ate = null }) {
+    const a0 = this.st.animes[anime];
+    if (!a0) return { ok: false, motivo: 'naoSegue' };
+    const agora = this.now();
+    const ultimo = a0.formato === 'MOVIE' ? 1 : ultimoDisponivel(a0, agora);
+    if (!Number.isFinite(ultimo) || ultimo < 1) return { ok: false, motivo: 'semTotal', ultimo };
+    const fim = Math.min(ultimo, Number.isInteger(ate) && ate >= 1 ? ate : ultimo);
+    const ini = Math.max(1, Number.isInteger(de) ? de : 1);
+    if (ate != null && ate > ultimo) return { ok: false, motivo: 'episodioInvalido', ultimo };
+    const novos = [];
+    for (let e = ini; e <= fim; e++) if (!a0.prog.vistos[e]) novos.push(e);
+    if (!novos.length) return { ok: true, quantidade: 0, novos: [], contas: {}, concluiuTemporada: false, concluiuSerie: false, titulo: a0.titulo, ate: fim };
+    return this._mutar((st) => {
+      const a = st.animes[anime]; const dia = diaLocal(agora, st.config.fuso);
+      const contas = {};
+      const cat = categoria(a.formato, duracaoPresumida(a.formato, a.duracao));
+      const minutos = duracaoPresumida(a.formato, a.duracao);
+      for (const e of novos) a.prog.vistos[e] = { em: agora, origem: 'lote', vezes: 1, ultimaRecompensa: agora };
+      a.prog.ultimoVistoEm = agora; a.prog.ultimoEp = Math.max(a.prog.ultimoEp || 0, fim);
+      if (a.prog.interrompido && a.prog.vistos[a.prog.interrompido.episodio]) a.prog.interrompido = null;
+      const n = novos.length;
+      st.stats.eps += n; st.stats.epsManual += n; contas.animeEps = st.stats.eps;
+      if (cat === 'filme') { st.stats.filmes += 1; contas.animeFilmes = st.stats.filmes; }
+      for (const g of a.generos || []) st.stats.generos[g] = (st.stats.generos[g] || 0) + n;
+      contas.animeGeneros = Object.keys(st.stats.generos).length;
+      st.stats.minutos += Math.round(minutos * n);
+      const pa = st.stats.porAnime[anime] ||= { eps: 0, moedas: 0, minutos: 0 };
+      pa.eps += n; pa.minutos += Math.round(minutos * n);
+      let concluiuTemporada = false; let concluiuSerie = false;
+      const total = a.formato === 'MOVIE' ? 1 : a.episodios;
+      if (!a.prog.temporadaConcluida && total && (['FINISHED', 'CANCELLED'].includes(a.status) || a.formato === 'MOVIE')) {
+        let todos = true; for (let e = 1; e <= total; e++) if (!a.prog.vistos[e]) { todos = false; break; }
+        if (todos) {
+          a.prog.temporadaConcluida = true;
+          if (a.formato !== 'MOVIE') {
+            concluiuTemporada = true; st.stats.temporadas += 1; contas.animeTemporadas = st.stats.temporadas;
+            const temSequencia = (a.relacoes || []).some((r) => r.tipo === 'SEQUEL' && r.formato !== 'MOVIE');
+            if (!temSequencia && a.status === 'FINISHED') { concluiuSerie = true; st.stats.series += 1; contas.animeSeries = st.stats.series; }
+            if ((a.episodios || 0) >= LIMITES_ANIME.obraLongaEps && !a.prog.obraLonga) { a.prog.obraLonga = true; st.stats.longas = contarLongas(st); contas.animeLongas = st.stats.longas; }
+          }
+        }
+      }
+      st.seq += 1;
+      const reg = { id: `h${st.seq}`, anime, titulo: a.titulo, episodio: fim, de: novos[0], quantidade: n, tipo: 'lote', origem: 'manual', verificado: false, categoria: cat, minutos: Math.round(minutos * n), moedasBase: 0, bonus: [], total: 0, em: agora, dia, sessao: null, relogioSuspeito: false, motivoSemMoedas: 'lote' };
+      st.historico.push(reg); if (st.historico.length > HIST_MAX) st.historico = st.historico.slice(-HIST_MAX);
+      return { ok: true, quantidade: n, novos, registro: reg, contas, concluiuTemporada, concluiuSerie, titulo: a.titulo, ate: fim };
+    });
+  }
+
+  /**
+   * Contas das conquistas de anime pelo que já está registrado. Serve para destravar o que
+   * devia ter saído e não saiu (ex.: obra longa com continuação, antes de 01/12/2026).
+   */
+  contasConquistas() {
+    const s = this.st.stats;
+    return { animeEps: s.eps, animeTemporadas: s.temporadas, animeSeries: s.series, animeLongas: Math.max(s.longas || 0, contarLongas(this.st)), animeFilmes: s.filmes, animeGeneros: Object.keys(s.generos || {}).length, animeRetomadas: s.retomadas };
   }
 
   /** Crédito extra de uma conquista de anime (uma vez por conquista). */
@@ -710,6 +780,15 @@ export class AcompanhamentoAnime {
         st.stats.eps = Math.max(0, st.stats.eps - 1);
         if (h.origem === 'auto') st.stats.epsAuto = Math.max(0, st.stats.epsAuto - 1); else st.stats.epsManual = Math.max(0, st.stats.epsManual - 1);
         const pa = st.stats.porAnime[h.anime]; if (pa) { pa.eps = Math.max(0, pa.eps - 1); pa.moedas = Math.max(0, pa.moedas - (h.total || 0)); }
+      }
+      // Lote marcado por engano: desfaz só os episódios que vieram dele.
+      if (a && h.tipo === 'lote') {
+        let n = 0;
+        for (const [ep, v] of Object.entries(a.prog.vistos)) if (v.origem === 'lote' && v.em === h.em && Number(ep) >= (h.de || 1) && Number(ep) <= h.episodio) { delete a.prog.vistos[ep]; n++; }
+        if (n && a.prog.temporadaConcluida) a.prog.temporadaConcluida = false;
+        st.stats.eps = Math.max(0, st.stats.eps - n); st.stats.epsManual = Math.max(0, st.stats.epsManual - n);
+        const pa = st.stats.porAnime[h.anime]; if (pa) pa.eps = Math.max(0, pa.eps - n);
+        return { ok: true, estornos: [] };
       }
       // O que ainda está na fila ou na reserva sai de lá; só o que já foi creditado vira estorno.
       const ids = [`anime:ep:${h.anime}:${h.episodio}`, `anime:rev:${h.anime}:${h.episodio}:${h.dia}`];

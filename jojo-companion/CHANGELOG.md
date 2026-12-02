@@ -1,5 +1,70 @@
 # CHANGELOG
 
+## 0.48.6 — 2026-12-02
+
+### Correções
+- Hidratação: nenhuma bebida hidratava quando o JoJo estava de barriga cheia ("Já estou saciado") e a
+  segunda bebida em menos de 20 s não mexia na sede. Agora toda bebida do cardápio entra mesmo saciado
+  (só comida espera) e cada bebida hidrata, mesmo seguida; o antifraude segura só o ganho de missões.
+- Animação especial ao dar comida ou bebida: se o JoJo estava desviando do cursor, arrastado ou no meio de
+  uma resposta do chat, a animação se perdia para sempre. Agora fica guardada e toca assim que der (até 15 min).
+- Dar comida ou bebida pelo chat: "toma um Monster", "bebe água", "te trouxe um café", "quer um sushi?"
+  alimentam o JoJo de verdade, com a fala e a animação do cardápio (antes virava conversa e nada era registrado).
+- /anime com várias opções: responder "4", "quero o 4", "opção 4" ou "a quarta" registra a opção escolhida
+  (antes só o número puro funcionava, e só por 5 min; agora vale por 30 min). Número fora da lista pergunta
+  de novo em vez de virar conversa sobre números. "/anime terminei X" e outras frases depois do /anime são
+  entendidas como na conversa, e "quando sai X?" com a opção escolhida não pergunta de novo.
+- Conquista "Obra longa": anime de 100+ episódios concluído não contava quando a obra tinha continuação
+  (Naruto, Bleach, Dragon Ball). Agora conta ao concluir a temporada, e a conquista que já devia ter saído
+  destrava ao abrir o app.
+- Reclamação "vou no Procon": o JoJo responde no personagem ("Procon do Recife não tem poder sobre mim, só o
+  João"), também para Reclame Aqui, consumidor.gov, advogado e "vou te processar". Polícia e emergência continuam sérias.
+- Missão secreta do RPG fora de hora (Trabalho, foco, tela cheia, outra fala) passava em silêncio; agora
+  aparece com carimbo e animação quando der, como os outros desbloqueios.
+
+### Novidades
+- Marcar anime já assistido de uma vez: "já assisti Naruto todo", "marca Bleach como assistido", "vi até o
+  episódio 50 de One Piece", ou o botão "Já vi tudo que saiu" na aba 📺 Animes. Conta nas conquistas (100
+  episódios, temporada, obra longa) sem precisar marcar episódio por episódio; "Registrei por engano" desfaz.
+- Um segredo novo, raro, com cara de praia. Não tem botão: aparece quando menos se espera.
+
+### Melhorias
+- Todas as animações num padrão de qualidade novo: 30 quadros por segundo, antecipação antes dos movimentos
+  grandes, passada do ponto e assentamento, piscar, respiração, cabeça que acompanha o corpo e olhos que guiam a
+  ação. Nota média da auditoria de 65 para 99; nenhuma fica abaixo do padrão.
+- Poses paradas que pareciam congeladas (consolo, tristeza, vergonha, doente, nojo, ampulheta do foco, falha
+  do RPG) ganharam atuação feita à mão: suspiros, olhadas, tremidas e ânsias.
+- Consolo caindo na cabeça: no máximo uma vez a cada 7 dias, também quando pedido pelo /anim.
+
+### Como testar
+- Encher a barriga do JoJo e dar água ou qualquer bebida: ele bebe e a Hidratação sobe na Aventura.
+- Escrever "toma um monster" no chat.
+- "/anime dragon ball", responder "quero o 4".
+- "já assisti naruto todo": conquistas de 100 episódios e Obra longa aparecem.
+- "vou reclamar no procon do recife": resposta no personagem.
+- /anim sad_slump e /anim cat_needsDesgosto: o JoJo não fica mais congelado na pose.
+- /anim consolo duas vezes na mesma semana: a segunda responde quantos dias faltam.
+
+## 0.48.5 — 2026-12-01
+
+### Correções
+- Texto do balão cortado: quando o balão era medido antes da janela do JoJo ficar pronta (ao abrir) ou com a
+  janela ocupada, o tamanho saía de uma conta que errava para menos e o fim do texto sumia na borda. A conta
+  ficou com folga, respeita quebras de linha e, se o texto ainda sobrar, o balão mede de novo e cresce até
+  caber, sem trocar a fala.
+- Fala que sumia antes de terminar de ler: o tempo máximo de um balão normal subiu de 9,5 s para 16 s
+  (falas com mais de 150 letras ficavam pouco tempo na tela).
+- Resposta da conversa parando no meio da frase: quando o modelo esgota o limite de tamanho, o JoJo termina
+  na última frase completa em vez de mostrar a frase pela metade. O mesmo vale para o corte de respostas
+  muito longas.
+- Medida de balão fora do normal não some mais com a fala: o tamanho é limitado e o balão longo rola.
+- Conversa: palavra muito comprida ou endereço sem espaço quebra a linha em vez de sair da caixa.
+
+### Como testar
+- Abrir o app e ver o cumprimento inicial: o texto aparece inteiro dentro do balão.
+- Conversar com o JoJo e pedir uma explicação: a resposta termina numa frase completa.
+- Aumentar o tamanho do balão nas Configurações e ver falas compridas: nada fica cortado e dá tempo de ler.
+
 ## 0.48.4 — 2026-11-28
 
 ### Correções

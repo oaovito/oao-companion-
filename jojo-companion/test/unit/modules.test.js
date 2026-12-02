@@ -287,7 +287,7 @@ test('frases: sem repetição imediata e substituição de variáveis', () => {
   assert.ok(!seen.some((t) => t.includes('{atalho}')));
   assert.ok(readingTimeMs('oi') >= 2400);
   assert.ok(readingTimeMs('x'.repeat(120)) > readingTimeMs('x'.repeat(20)));
-  assert.ok(readingTimeMs('x'.repeat(1000)) <= 9500);
+  assert.ok(readingTimeMs('x'.repeat(1000)) <= 16000);
 });
 
 // ------------------------------------------------------------ layout e monitores

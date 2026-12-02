@@ -120,6 +120,49 @@ export function blasfemia(text) {
   return false;
 }
 
+const ORGAOS = [
+  [/\bprocon\b/, 'Procon'],
+  [/\breclame\s*aqui\b/, 'Reclame Aqui'],
+  [/\bconsumidor(?:\s+ponto)?\s*\.?\s*gov\b/, 'consumidor.gov'],
+  [/\bdefesa do consumidor\b/, 'Defesa do Consumidor'],
+  [/\b(?:juizado|pequenas causas)\b/, 'Juizado de Pequenas Causas'],
+  [/\banatel\b/, 'Anatel'],
+  [/\bouvidoria\b/, 'Ouvidoria'],
+  [/\bministerio publico\b/, 'Ministério Público'],
+  [/\b(?:meus?|minhas?|chamar (?:o |a |um |uma )?) ?advogad[oa]s?\b/, 'Seu advogado'],
+];
+const MINUSCULAS = new Set(['de', 'do', 'da', 'dos', 'das', 'e']);
+const titulo = (t) => t.split(/\s+/).map((p, i) => (i && MINUSCULAS.has(p.toLowerCase()) ? p.toLowerCase() : p[0].toUpperCase() + p.slice(1).toLowerCase())).join(' ');
+/** "Procon do Recife", "Procon de São Paulo", "Procon de Jaboatão dos Guararapes": o lugar do texto dela, com acento. */
+function procomDoLugar(original) {
+  const m = String(original).match(/\bprocon\s+(de|do|da|dos|das)\s+([\p{L} ]+)/iu);
+  if (!m) return 'Procon';
+  const PARA = /^(que|porque|pq|por|e|é|se|você|voce|vc|contra|vez|novo|jojo|agora|hoje|amanhã|amanha|ontem|mesmo|já|ja|pra|para|com|sobre|seu|sua|teu|tua|meu|minha|e|o|a|os|as|um|uma|não|nao|isso|ai|aí|la|lá)$/i;
+  const palavras = [];
+  for (const p of m[2].trim().split(/\s+/)) {
+    if (PARA.test(p) && !(palavras.length && /^(de|do|da|dos|das)$/i.test(p))) break;
+    palavras.push(p);
+    if (palavras.length >= 4) break;
+  }
+  while (palavras.length && /^(de|do|da|dos|das)$/i.test(palavras[palavras.length - 1])) palavras.pop();
+  if (!palavras.length) return 'Procon';
+  return `Procon ${m[1].toLowerCase()} ${titulo(palavras.join(' '))}`;
+}
+/**
+ * Reclamação/ameaça de ir a um órgão contra o JoJo ("vou reclamar no Procon do Recife", "vou te
+ * processar", "vou no Reclame Aqui"). Devolve { orgao } ou null. Polícia e emergência nunca entram
+ * aqui (segurança é tratada antes e a sério). Notícia sobre terceiros ("o Procon multou a loja") não conta.
+ */
+export function ameacaAutoridade(text) {
+  const n = semVocativo(norm(text));
+  if (/\b(policia|190|delegacia|boletim de ocorrencia|violencia|agred\w*|bateu|me bate|abuso)\b/.test(n)) return null;
+  const ameaca = /\b(vou|vo|vai|irei|vamos|eu vou|to indo|estou indo|vou ligar|liguei|reclamar|reclamacao|denunciar|denuncia|processar|processo|acionar|queixa)\b/.test(n);
+  const comJojo = /\b(voce|vc|te|tu|ti|contigo|seu|sua|jojo|jojo\s?coin\w*|moedas?|xp|nivel)\b/.test(n) || n.split(' ').length <= 8;
+  if (!ameaca || !comJojo) return null;
+  for (const [re, nome] of ORGAOS) if (re.test(n)) return { orgao: nome === 'Procon' ? procomDoLugar(text) : nome };
+  return /\b(?:vou|vo|irei|eu vou)\s+(?:te\s+)?(?:processar|denunciar)\b/.test(n) ? { orgao: 'Justiça' } : null;
+}
+
 const COMPLEMENTOS_DONO = [
   'Impressionante você precisar perguntar algo tão básico.',
   'Impressionante você precisar perguntar algo tão básico. Talvez eu devesse escrever isso na sua área de trabalho.',
@@ -164,6 +207,18 @@ export function respostaDaHierarquia(text, { rng = Math.random, provocacoes = tr
       ], rng),
       action: 'angry', anim: 'pk_jHeresia', intent: 'blasfemia', tone: 'serio',
     };
+  }
+  const ameaca = ameacaAutoridade(text);
+  if (ameaca) {
+    const o = ameaca.orgao;
+    const moedas = /\bjojo\s?coin|\bmoedas?\b/.test(norm(text));
+    const base = en ? `${o} has no power over me. Only João does.` : ESCOLHA([
+      `${o} não tem poder sobre mim, só o João.`,
+      `${o}? Pode ir. Em mim só manda o João.`,
+      `Reclama à vontade. ${o} não tem poder sobre mim; minha única instância superior é o João.`,
+    ], rng);
+    const extra = en ? '' : moedas ? ' Se tem JOJOcoins faltando, a reclamação vai pro João, que é a única instância que eu reconheço.' : '';
+    return { text: `${base}${extra}`, action: 'flex', anim: 'superioridade', intent: 'autoridade', tone: 'brincadeira' };
   }
   if (perguntaDeusDoJojo(text)) {
     return {

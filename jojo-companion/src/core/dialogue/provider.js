@@ -38,9 +38,29 @@ export class DialogueProvider {
   }
 }
 
+/**
+ * Fecha uma resposta que o modelo parou no meio (limite de tokens): termina na última
+ * frase completa. Sem nenhuma frase completa, corta na última palavra inteira e põe "…".
+ */
+export function fecharFrase(text) {
+  const t = String(text || '').trim();
+  if (!t || /[.!?…]["'”»)\]]*$/.test(t)) return t;
+  let fim = -1;
+  for (const m of t.matchAll(/[.!?…]+["'”»)\]]*(?=\s|$)/g)) fim = m.index + m[0].length;
+  if (fim > 0) return t.slice(0, fim).trim();
+  const palavra = t.replace(/\s+\S*$/, '');
+  return `${(palavra || t).replace(/[\s,;:–—-]+$/, '')}…`;
+}
+
+/** Corta no limite sem deixar frase pela metade (o balão nunca mostra texto cortado no meio). */
+export function limitarTexto(text, max) {
+  const t = String(text || '').trim();
+  return t.length <= max ? t : fecharFrase(t.slice(0, max));
+}
+
 /** Valida/normaliza respostas de qualquer provedor (inclusive futuros). */
 export function normalizeReply(r) {
-  const text = typeof r?.text === 'string' ? r.text.trim().slice(0, 1200) : '';
+  const text = typeof r?.text === 'string' ? limitarTexto(r.text, 1200) : '';
   const kind = ['speech', 'thought', 'sleep'].includes(r?.kind) ? r.kind : 'speech';
   const action = ALLOWED_ACTIONS.has(r?.action) ? r.action : null;
   const tone = r?.tone === 'brincadeira' ? 'brincadeira' : 'serio';

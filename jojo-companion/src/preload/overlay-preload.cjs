@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('jojo', {
   onMouseMode: (fn) => ipcRenderer.on('jojo:mouse-mode', (_e, s) => fn(s)),
   onMeasure: (fn) => ipcRenderer.on('jojo:measure', (_e, req) => fn(req)),
   reportMeasure: (id, size) => ipcRenderer.send('jojo:bubble-size', id, size),
+  // Balão na tela com texto sobrando (medida antiga ou estimada): manda o tamanho que o texto precisa.
+  reportBubbleFit: (text, size) => size && ipcRenderer.send('jojo:bubble-fit', String(text).slice(0, 2000), { width: Number(size.width), height: Number(size.height) }),
   setCapture: (on) => ipcRenderer.send('jojo:capture', !!on),
   activity: () => ipcRenderer.send('jojo:activity'),
   interact: (action) => ACTIONS.has(action) && ipcRenderer.send('jojo:interact', action),
