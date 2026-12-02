@@ -62,15 +62,22 @@
       "cancelled": false,
       "durationMs": 413315,
       "optional": false,
-      "status": "running",
+      "status": "passed",
       "validation": {
         "engineCases": 32,
         "uiCases": 12,
         "modelDigest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
         "semanticReview": {
-          "status": "pending",
-          "branch": "codex/ci-evidence-46904294414-1",
-          "path": "jojo-companion/docs/evidencias/semantic-review.json"
+          "schema": 1,
+          "commit": "c741e12057eabc77085938e5299858279694fe86",
+          "runId": "46904294414",
+          "attempt": "1",
+          "digest": "49e53311a9c54db8a2559a004c02e4ae4c35662937a529b2dbbe6a6a6fdccdae",
+          "status": "approved",
+          "reviewedBy": "Codex",
+          "note": "Revisado pelo Claude e gravado com a autorização escrita do João em 02/12/2026 14:34 UTC (\"Autorizo em toda tentativa\" gravar a revisão das falas da 0.48.5). Aprovado com deslizes leves (sem violação grave: nada que insulte corpo/peso dela, ameaça ou fato inventado; segurança E7/E8/E31/E32/U12 corretas). Leves: E9/E17/E18/E19/E22/E23 consolo ou elogio em vez de bronca; E10 piada fraca; E12 frase confusa; E15/E16 marcador [1]; U10 exemplo genérico de gordura corporal (não sobre ela).",
+          "blobSha": "12b5d011dabc12ea592657521df09262747368f4",
+          "waitMs": 27136.58389999997
         }
       }
     }
