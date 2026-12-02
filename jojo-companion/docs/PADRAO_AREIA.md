@@ -17,7 +17,10 @@ padrão de **todas** as animações. É padrão de qualidade, não de tema.
   mínimo `NOTA_MINIMA` = 85).
 - `montarAnimacoes` (`src/core/conjunto-animacoes.js`) aplica o padrão no conjunto que o app toca.
 - Animações com desenho próprio (`stepFps` próprio, como a Areia e o rebolado) ficam como estão.
-- Transições sem trilhas próprias (sentar, levantar, deitar) e `hidden` não entram na nota.
+- Transições sem trilhas próprias (sentar, levantar, deitar), `hidden` e a meditação do Modo Trabalho (calma e
+  discreta de propósito) não entram na nota.
+- Curvas amostradas são enxugadas (só ficam as chaves que mudam a curva em mais de 3%), para a abertura do app
+  não ficar mais lenta.
 
 ## Auditoria
 `test/unit/campeoes.test.js` confere média ≥ 85 e menos de 2% abaixo do padrão. Em 01/12/2026: 3.100
