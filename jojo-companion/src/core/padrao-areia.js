@@ -212,6 +212,8 @@ function enxugar(keys) {
  */
 export function polirAnimacao(anim, nome = '') {
   if (!anim?.tracks || anim.stepFps || anim.padrao === 'areia') return anim;
+  // Transições de mistura (sentar, levantar, deitar) não têm trilha própria: o movimento vem do blend.
+  if (semMovimentoProprio(anim)) return anim;
   const dur = Math.max(1, anim.duration || 1000);
   const tracks = {};
   for (const [ch, keys] of Object.entries(anim.tracks)) tracks[ch] = polirTrilha(ch, keys, dur);
