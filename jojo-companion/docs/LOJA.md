@@ -8,7 +8,8 @@ Só a migração da carteira lê chaves antigas com outra grafia, para não perd
 
 | Parte | Arquivo |
 |---|---|
-| Catálogo (150 itens), índice de valor e preço | `src/core/loja-catalogo.js` |
+| Catálogo (300 itens: 150 originais + 150 da 0.49.0), índice de valor e preço | `src/core/loja-catalogo.js`, `src/core/loja-expansao.js` |
+| Ícones da segunda leva | `src/core/loja-icones-2.js` |
 | Carteira, ganho, compras, uso, migração | `src/core/loja.js` |
 | Arte dos itens (visuais, objetos, decoração, aura, peles) | `src/core/loja-arte.js` |
 | Animações e cenas da loja (42) | `src/core/loja-anims.js` |
@@ -21,6 +22,17 @@ Só a migração da carteira lê chaves antigas com outra grafia, para não perd
 | Troca dinâmica de visuais | `src/core/visuais-dinamicos.js` (ver [VISUAIS_DINAMICOS.md](VISUAIS_DINAMICOS.md)) |
 | Simulação da economia | `scripts/economia-sim.mjs` |
 | Comparação de desempenho | `scripts/bench-loja.mjs` |
+
+## Inflação e segunda leva (0.49.0)
+
+- **Preços acompanham o saldo**: o índice-alvo é `alvoInflacao(saldo)` (1 até a referência, dobra a cada 4× o
+  saldo, teto `INFLACAO.max`). Sobe na hora; desce devagar, no máximo 5% por dia (gastar tudo não barateia na hora). O preço mostrado é sempre
+  `precoInflacionado(base, indice)`, com os descontos (`desconto`) e o congelamento (`congelaPrecos`) dos itens.
+- **Anime rende menos conforme ela conclui mais animes** (`fatorAnimes` em `anime-recompensas.js`), mas nenhum
+  episódio vale 0 JOJOcoins: o mínimo é 1, e o que passa do teto do dia vai para a reserva e entra nos dias
+  seguintes. Episódios marcados em lote seguem a mesma regra. Anime não dá XP.
+- **Missões diárias** (fácil, média e difícil) pagam JOJOcoins por `creditar`, mais o Baú do Dia com sequência.
+- **Segunda leva**: 150 itens novos nas mesmas categorias, mesma fórmula de preço, arte, ícones e animações próprias.
 
 ## Como se ganha
 

@@ -1,5 +1,46 @@
 # CHANGELOG
 
+## 0.49.0 — 2026-12-02
+
+### Novidades
+- Missões diárias: três por dia (fácil, média e difícil), com JOJOcoins que acompanham os preços, e o Baú do
+  Dia para quem fecha as três, com sequência de dias.
+- Cada anime concluído libera um visual e uma comemoração próprios, que dá para vestir e tocar de novo.
+- Loja com o dobro de itens: 150 novos (comidas, poderes, atividades, cuidados, colecionáveis, visuais,
+  decorações e lendários), cada um com arte, ícone e animação próprios.
+- Nível máximo agora é 400: 200 títulos novos (filmes, séries, jogos, livros e anime, sem repetir obra), com
+  visual, show, fala e recompensas da Aventura em cada nível. Cada nível novo custa mais XP que o anterior.
+- Aba Desbloqueados na Central: tudo o que ela já liberou num lugar só (títulos, visuais, animes concluídos,
+  animações, itens da loja, acessórios, conquistas e títulos da Aventura). O que falta aparece só como contagem.
+- Modo escuro, já ligado por padrão. Dá para voltar ao claro em Configurações → Aparência → Tema das janelas.
+- Tutoriais nas Configurações: rever o tutorial completo ou só o de uma função.
+
+### Melhorias
+- Os preços da loja acompanham os JOJOcoins que ela tem: sobem junto com o saldo e caem devagar quando ela gasta.
+- Anime rende um pouco menos a cada anime concluído, sem nunca valer 0 JOJOcoins: o que passa do teto do dia
+  fica na reserva e entra nos dias seguintes. Anime não dá XP, para o nível não ficar mais fácil.
+- Episódios marcados de uma vez ("já assisti Naruto todo", "Já vi tudo que saiu") agora rendem JOJOcoins como se
+  fossem marcados um a um, pela mesma regra.
+- A aba Animes mostra o resultado de "Já assisti", "Assistir" e "Terminei": quanto rendeu ou por que não rendeu.
+
+### Correções
+- Episódio marcado como assistido aparecia valendo 0 JOJOcoins. Agora vale sempre pelo menos 1.
+- O tempo do episódio parava de contar com o calendário de anime desligado ou depois de um aviso com erro.
+- "Já assisti" com o cronômetro do mesmo episódio ligado perdia os JOJOcoins. Agora vale como registro manual.
+- Episódio corrigido no histórico e registrado de novo voltava sem JOJOcoins.
+- Com o Ímã de JOJOcoins ligado perto do teto do dia, parte do ganho sumia. Agora espera para o dia seguinte.
+- Artefatos: "Equipar" com os espaços cheios não fazia nada visível. Agora troca pelo mais antigo e avisa logo
+  acima dos artefatos.
+
+### Como testar
+- Abrir a Central: as janelas estão escuras. Configurações → Aparência → Tema das janelas → Claro volta ao normal.
+- Configurações → Tutoriais: abrir o tutorial de uma função.
+- Central → Desbloqueados: as seções aparecem com o que já foi liberado.
+- Central → Missões: três missões com dificuldade e JOJOcoins, e o Baú do Dia.
+- Loja: 300 itens; os preços mudam conforme o saldo.
+- "já assisti naruto todo": o saldo de JOJOcoins sobe e a aba Animes mostra quanto rendeu.
+- Concluir um anime: comemoração e visual novos, que aparecem em Desbloqueados.
+
 ## 0.48.6 — 2026-12-02
 
 ### Correções
