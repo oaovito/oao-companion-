@@ -158,6 +158,89 @@
         "fail": 0,
         "skipped": 0
       }
+    },
+    {
+      "id": "animations",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 529795,
+      "optional": false,
+      "status": "passed",
+      "validation": {
+        "total": 2389,
+        "errors": 0,
+        "cuts": 0,
+        "stopped": 0,
+        "orphaned": 0
+      }
+    },
+    {
+      "id": "performance",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 94476,
+      "optional": false,
+      "status": "passed",
+      "validation": {
+        "data": "2026-12-02T19:31:40.097Z",
+        "ambiente": "Windows_NT 10.0.26100, AMD EPYC 9V45 96-Core Processor                 x4, Electron 44.9.3",
+        "observacao": "Windows (runner de CI; não equivale a um PC Windows 11 físico). CPU em % de um núcleo somada entre processos; memória = working set somado.",
+        "segundosPorCenario": 20,
+        "resultados": {
+          "ocioso": {
+            "cpuAvg": 8.86,
+            "cpuMax": 15.55,
+            "memMB": 1006,
+            "memByTypeMB": {
+              "Browser": 266,
+              "GPU": 59,
+              "Utility": 119,
+              "Tab": 561
+            }
+          },
+          "cursorPerseguindo": {
+            "cpuAvg": 11.78,
+            "cpuMax": 25.67,
+            "memMB": 882,
+            "memByTypeMB": {
+              "Browser": 171,
+              "GPU": 50,
+              "Utility": 104,
+              "Tab": 556
+            }
+          },
+          "modoTrabalho": {
+            "cpuAvg": 5.73,
+            "cpuMax": 8.62,
+            "memMB": 851,
+            "memByTypeMB": {
+              "Browser": 175,
+              "GPU": 41,
+              "Utility": 90,
+              "Tab": 544
+            }
+          },
+          "oculto": {
+            "cpuAvg": 0.75,
+            "cpuMax": 8.77,
+            "memMB": 469,
+            "memByTypeMB": {
+              "Browser": 170,
+              "GPU": 38,
+              "Utility": 84,
+              "Tab": 176
+            }
+          }
+        },
+        "contadores": {
+          "ticks": 1866,
+          "flees": 5,
+          "hides": 1,
+          "clickThroughRepairs": 0
+        }
+      }
     }
   ],
   "files": [],
