@@ -1,30 +1,6 @@
 # CHANGELOG
 
-## Padrão de qualidade das animações — 2026-12-01 (número da versão definido ao publicar)
-
-### Melhorias
-- Todas as animações no padrão de qualidade da Areia na praia: 30 quadros por segundo, antecipação antes dos
-  movimentos grandes, passada do ponto e assentamento, piscar, respiração, cabeça que acompanha o corpo e
-  olhos que guiam a ação. Nota média da auditoria de 65 para 99; nenhuma fica abaixo do padrão.
-- Poses paradas que pareciam congeladas (consolo, tristeza, vergonha, doente, nojo, ampulheta do foco, falha
-  do RPG) ganharam atuação feita à mão: suspiros, olhadas, tremidas e ânsias.
-
-### Como testar
-- /anim sad_slump e /anim cat_needsDesgosto: o JoJo não fica mais congelado na pose.
-- Qualquer animação de antes: movimentos mais fluidos, sem trocas secas de pose.
-
-## Areia na praia — 2026-12-01 (número da versão definido ao publicar)
-
-### Novidades
-- Um segredo novo, raro, com cara de praia. Não tem botão: aparece quando menos se espera.
-
-### Melhorias
-- Consolo caindo na cabeça: no máximo uma vez a cada 7 dias, também quando pedido pelo /anim.
-
-### Como testar
-- /anim consolo duas vezes na mesma semana: a segunda responde quantos dias faltam.
-
-## 0.48.6 — 2026-12-01
+## 0.48.6 — 2026-12-02
 
 ### Correções
 - Hidratação: nenhuma bebida hidratava quando o JoJo estava de barriga cheia ("Já estou saciado") e a
@@ -50,6 +26,15 @@
 - Marcar anime já assistido de uma vez: "já assisti Naruto todo", "marca Bleach como assistido", "vi até o
   episódio 50 de One Piece", ou o botão "Já vi tudo que saiu" na aba 📺 Animes. Conta nas conquistas (100
   episódios, temporada, obra longa) sem precisar marcar episódio por episódio; "Registrei por engano" desfaz.
+- Um segredo novo, raro, com cara de praia. Não tem botão: aparece quando menos se espera.
+
+### Melhorias
+- Todas as animações num padrão de qualidade novo: 30 quadros por segundo, antecipação antes dos movimentos
+  grandes, passada do ponto e assentamento, piscar, respiração, cabeça que acompanha o corpo e olhos que guiam a
+  ação. Nota média da auditoria de 65 para 99; nenhuma fica abaixo do padrão.
+- Poses paradas que pareciam congeladas (consolo, tristeza, vergonha, doente, nojo, ampulheta do foco, falha
+  do RPG) ganharam atuação feita à mão: suspiros, olhadas, tremidas e ânsias.
+- Consolo caindo na cabeça: no máximo uma vez a cada 7 dias, também quando pedido pelo /anim.
 
 ### Como testar
 - Encher a barriga do JoJo e dar água ou qualquer bebida: ele bebe e a Hidratação sobe na Aventura.
@@ -57,6 +42,9 @@
 - "/anime dragon ball", responder "quero o 4".
 - "já assisti naruto todo": conquistas de 100 episódios e Obra longa aparecem.
 - "vou reclamar no procon do recife": resposta no personagem.
+- /anim sad_slump e /anim cat_needsDesgosto: o JoJo não fica mais congelado na pose.
+- /anim consolo duas vezes na mesma semana: a segunda responde quantos dias faltam.
+
 ## 0.48.5 — 2026-12-01
 
 ### Correções
