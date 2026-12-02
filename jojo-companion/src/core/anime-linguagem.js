@@ -86,6 +86,25 @@ export function intencaoAnime(texto) {
     m = n.match(/\b(?:assistindo|assistir|com|de|do)\s+(?!esse|este|anime\b)(.+)$/);
     return { tipo: 'quantoGanho', nome: !ctx && m ? limparNome(m[1].replace(/\b(esse|este) anime\b/, '')) || null : null, episodio: ep };
   }
+  // Vários episódios de uma vez (relato de 02/12/2026): "assisti os episódios 1161 a 1165 de one
+  // piece", "vi do 10 ao 12 de x", "assisti 3 episódios de x" (os próximos depois do último marcado).
+  {
+    const viu = /\b(ja )?(assisti|vi|terminei|maratonei|acabei)\b/.test(n) && !/\?$/.test(String(texto).trim()) && !/\b(vou|sair|lancar)\b/.test(n);
+    const NUM = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, doze: 12, quinze: 15, vinte: 20 };
+    const num = (t) => (/^\d{1,5}$/.test(t) ? Number(t) : NUM[t] ?? null);
+    const de = /(?:de|do|da|dos|das)\s+(.+)$/;
+    let r;
+    if (viu && (r = n.match(/\b(?:os |o )?(?:episodios|eps|episodio|ep)?\s*(?:do |de )?(\d{1,5})\s+(?:a|ao|ate o|ate|-)\s+(?:o )?(?:episodio |ep )?(\d{1,5})\s+/)) && Number(r[2]) > Number(r[1]) && /\b(episodios|eps|episodio|ep|do \d)/.test(n)) {
+      const resto = n.slice(n.indexOf(r[0]) + r[0].length).match(/^(?:(?:de|do|da)\s+)?(.+)$/);
+      const nome = resto ? limparNome(resto[1].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, '')) : null;
+      return { tipo: 'lote', nome: nome && nome.length >= 2 ? nome : null, de: Number(r[1]), ate: Number(r[2]) };
+    }
+    if (viu && (r = n.match(/\b(?:mais )?(\d{1,4}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|doze|quinze|vinte)\s+(?:episodios|eps|episodio|ep)\b(?:\s+seguidos)?\s*(.*)$/)) && num(r[1]) >= 1) {
+      const m2 = r[2].match(de);
+      const nome = m2 ? limparNome(m2[1].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, '')) : null;
+      return { tipo: 'lote', nome: nome && nome.length >= 2 ? nome : null, quantidade: num(r[1]) };
+    }
+  }
   // Já viu inteiro (ou até um episódio): marca tudo de uma vez ("já assisti naruto todo",
   // "marca bleach como assistido", "vi até o episódio 50 de one piece", "já vi todos os episódios de x").
   {
@@ -107,6 +126,11 @@ export function intencaoAnime(texto) {
   }
   // Sessão.
   if (/\b(quero )?(continuar|retomar) (de onde parei|o anime|o episodio|a sessao)\b|\bde onde (eu )?parei\b/.test(n)) return { tipo: 'continuar' };
+  if ((m = n.match(/\b(?:ja )?vi (?:o )?(?:episodio|ep) (\d{1,5}) (?:de|do|da) (.+)$/)) && !/\?$/.test(String(texto).trim())) {
+    // "vi o episódio 1150 de one piece" (antes não era entendido)
+    const nome = limparNome(m[2].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, ''));
+    return { tipo: 'terminei', nome: nome && nome.length >= 2 ? nome : null, episodio: Number(m[1]), fora: /\b(na tv|na televisao|no celular|no tablet|ontem)\b/.test(n) };
+  }
   if (/\b(acabei de assistir|terminei de assistir|terminei o episodio|terminei o ep|acabei o episodio|terminei|acabei|ja assisti|assisti)\b/.test(n) && !/\?$/.test(String(texto).trim()) && !/\b(sair|lancar)\b/.test(n)) {
     m = n.match(/\b(?:assisti|terminei de assistir|acabei de assistir|terminei|acabei)\s+(?:o episodio \d+ de |o ep \d+ de |o episodio \d+ do |o \d+ de |o filme de |o filme )?(.+)$/) || n.match(/\b(?:terminei|acabei|assisti)\s+(?:o |um )?(?:episodio|ep)(?: \d+)?\s+(?:de|do|da)\s+(.+)$/);
     const nome = m && !/^(o episodio|o ep|agora|ja|esse|este|de assistir|de ver|o anime)\b/.test(m[1]) ? limparNome(m[1].replace(/\b(agora|na tv|no celular|ontem|hoje)\b.*$/, '')) : null;

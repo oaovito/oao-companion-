@@ -73,3 +73,10 @@ O serviço observa o que já existe, sem mudar esses sistemas:
 - Clima nos segredos: o serviço lê `companion.climaAgora` (`tempestade`, `chuva`, `garoa`,
   `calor`). Quem preenche é a 0.47.6 (localização e clima); até lá esses três segredos não aparecem.
 - A carteira e a loja de JOJOcoins são da frente "visuais dinâmicos e loja".
+
+## Artefatos equipados (01/12/2026)
+
+`equipar` com os espaços cheios troca pelo equipado há mais tempo (o primeiro de `equipados`) e responde o que
+mudou ("X equipado no lugar de Y."); `desequipar` responde "X guardado.". O aviso aparece na própria seção da
+Oficina (antes só no topo da Aventura, e o clique parecia não fazer nada). Os equipados vêm primeiro, com borda
+azul e ✓. Perder espaço (trocar a especialização da Vitrine) tira os excedentes (`_ajustarEquipados`).

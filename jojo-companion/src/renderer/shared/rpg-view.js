@@ -21,11 +21,22 @@ export class RpgView {
     this.root = root; this.api = api; this.s = null; this.abertos = new Set(['vida', 'expedicoes']);
     this.feedback = node('p', 'care-feedback'); this.feedback.setAttribute('role', 'status');
   }
-  async request(action, extra = {}) {
-    const r = await this.api.rpg({ action, ...extra });
-    if (r?.error) this.feedback.textContent = r.error;
-    else if (r?.result) this.feedback.textContent = r.result.ok === false ? r.result.motivo : (r.result.texto || r.result.fala || 'Feito.');
+  /**
+   * `secao`: onde o resultado aparece além da ficha. O aviso fica perto do botão clicado
+   * (antes só aparecia no topo, longe da oficina, e o clique parecia não fazer nada).
+   */
+  async request(action, extra = {}, secao = null) {
+    let r;
+    try { r = await this.api.rpg({ action, ...extra }); } catch { r = { error: 'Não consegui falar com o JoJo agora.' }; }
+    const txt = r?.error || (r?.result ? (r.result.ok === false ? r.result.motivo : (r.result.texto || r.result.fala || 'Feito.')) : '');
+    this.feedback.textContent = txt;
+    this.aviso = secao && txt ? { secao, texto: txt, erro: !!(r?.error || r?.result?.ok === false) } : null;
     if (r?.rpg) this.render(r.rpg);
+  }
+  _aviso(secao) {
+    if (this.aviso?.secao !== secao) return null;
+    const p = node('p', this.aviso.erro ? 'care-feedback erro' : 'care-feedback ok', this.aviso.texto); p.setAttribute('role', 'status');
+    return p;
   }
   async refresh() { const r = await this.api.rpg({ action: 'snapshot' }); if (r?.rpg) this.render(r.rpg); }
   _det(id, titulo, ...filhos) {
@@ -144,18 +155,22 @@ export class RpgView {
     for (const r of s.receitas) {
       const b = node('div', `badge${r.liberada ? ' ok' : ''}`);
       b.append(node('b', '', r.nome), node('small', '', r.liberada ? r.custoTxt : `Nível ${Math.max(4, r.nivel)}`), node('small', '', r.desc || ''));
-      if (r.liberada) b.append(btn('Fabricar', () => this.request('fabricar', { id: r.id }), 'chipbtn', !r.pode));
+      if (r.liberada) b.append(btn('Fabricar', () => this.request('fabricar', { id: r.id }, 'receitas'), 'chipbtn', !r.pode));
       rec.append(b);
     }
-    of.push(node('h4', '', 'Receitas'), rec);
+    of.push(node('h4', '', 'Receitas'), this._aviso('receitas'), rec);
     const arts = node('div', 'grid');
-    for (const a of s.artefatos) {
-      const b = node('div', 'badge ok'); b.title = a.desc || '';
-      b.append(node('b', '', `${a.nome}${a.q > 1 ? ` ×${a.q}` : ''}`), node('small', '', `${a.raridade} · ${a.desc || ''}`));
-      b.append(a.equipado ? btn('Tirar', () => this.request('desequipar', { id: a.id })) : btn('Equipar', () => this.request('equipar', { id: a.id })));
+    const equipados = s.artefatos.filter((a) => a.equipado).length;
+    const cheio = equipados >= s.slots;
+    for (const a of [...s.artefatos].sort((x, y) => y.equipado - x.equipado)) {
+      const b = node('div', `badge ok${a.equipado ? ' equipado' : ''}`); b.title = a.desc || '';
+      b.append(node('b', '', `${a.equipado ? '✓ ' : ''}${a.nome}${a.q > 1 ? ` ×${a.q}` : ''}`), node('small', '', `${a.raridade} · ${a.equipado ? 'equipado' : 'guardado'}`), node('small', '', a.desc || ''));
+      b.append(a.equipado
+        ? btn('Tirar', () => this.request('desequipar', { id: a.id }, 'artefatos'), 'chipbtn on')
+        : btn(cheio ? 'Equipar (troca)' : 'Equipar', () => this.request('equipar', { id: a.id }, 'artefatos'), 'chipbtn', false, cheio ? 'Os espaços estão cheios: entra no lugar do equipado há mais tempo.' : ''));
       arts.append(b);
     }
-    of.push(node('h4', '', `Artefatos (${s.artefatos.length}/${s.artefatosTotal}) · ${s.artefatos.filter((a) => a.equipado).length}/${s.slots} equipados`), s.artefatos.length ? arts : node('p', 'muted', 'Nenhum artefato ainda.'));
+    of.push(node('h4', '', `Artefatos (${s.artefatos.length}/${s.artefatosTotal}) · ${equipados}/${s.slots} equipados`), this._aviso('artefatos'), s.artefatos.length ? arts : node('p', 'muted', 'Nenhum artefato ainda.'));
     lista.push(this._det('oficina', 'Oficina e artefatos', ...of));
 
     // Segredos e diário.

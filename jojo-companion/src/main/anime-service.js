@@ -83,6 +83,18 @@ export function createAnimeService({ userData, companion, ipcMain, fromApp, shel
     const r = companion.animeResumo();
     return { ...r, fusos: FUSOS_BR, tabela: TABELA, limites: LIMITES_ANIME, contextos: CONTEXTOS.map((c) => c.id), deteccaoDisponivel: isWin, origemArte: ORIGEM_ASSETS };
   };
+  // Resposta visível na aba para o que não rendeu (antes o clique parecia não fazer nada e o
+  // episódio "não contava" sem explicação; relato de 01/12/2026).
+  const avisoDe = (r, req) => {
+    if (!r || r.ok) return null;
+    const a = acomp.anime(r.sessao?.anime ?? id(req.id));
+    if (r.motivo === 'incompleto') return `Ainda não contou: faltam ${Math.max(1, Math.ceil((r.faltaMs || 0) / 60e3))} min de episódio. Guardei onde parou. Se você viu em outro lugar, é só clicar em "Já assisti".`;
+    if (r.motivo === 'episodioInvalido') return `O episódio ${req.episodio ?? ''} de ${a?.titulo || 'esse anime'} ainda não saiu${Number.isFinite(r.ultimo) ? ` (último: ${r.ultimo})` : ''}.`.replace(' de esse', ' desse');
+    if (r.motivo === 'outraSessao') return `Já tem um episódio contando: ${acomp.anime(r.sessao?.anime)?.titulo || 'outro anime'} ep. ${r.sessao?.episodio}. Termine ou interrompa esse antes.`;
+    if (r.motivo === 'semSessao') return 'Nenhum episódio contando agora.';
+    if (r.motivo === 'naoSegue') return 'Você não acompanha esse anime.';
+    return 'Não consegui registrar agora.';
+  };
   const mediaDoPedido = (m) => { try { return m ? mediaSegura(m) : null; } catch { return null; } };
   const id = (v) => (Number.isSafeInteger(v) && v > 0 ? v : null);
 
@@ -120,24 +132,25 @@ export function createAnimeService({ userData, companion, ipcMain, fromApp, shel
           break;
         }
         case 'geral': result = acomp.configurarGeral(req.patch || {}); deteccao(); break;
-        case 'iniciar': result = acomp.iniciarSessao({ anime: id(req.id), episodio: id(req.episodio) }); if (result.ok) { const a = acomp.anime(id(req.id)); companion._animeVisita(a, 'inicioSessao', { ms: 8000 }); } break;
+        case 'iniciar': result = acomp.iniciarSessao({ anime: id(req.id), episodio: id(req.episodio) }); if (result.ok) { const a = acomp.anime(id(req.id)); companion._animeVisita(a, 'inicioSessao', { ms: 8000 }); result = { ...result, texto: `Contando ${a?.titulo || 'o anime'} ep. ${result.sessao.episodio}. Clique em "Terminei" quando acabar.` }; } else result = { ...result, aviso: avisoDe(result, req) }; break;
         case 'pausar': result = acomp.pausar() ? { ok: true } : { ok: false }; break;
         case 'retomar': result = acomp.retomar() ? { ok: true } : { ok: false }; break;
         case 'interromper': result = acomp.interromper() || { ok: false }; break;
         case 'concluir': {
           const r = acomp.concluirSessao();
-          result = r.ok ? { ok: true, texto: companion._animeRespostaRegistro(r) } : r;
+          result = r.ok ? { ok: true, texto: companion._animeRespostaRegistro(r) } : { ...r, aviso: avisoDe(r, req) };
           if (r.ok && result.texto) companion.say(result.texto, 'speech');
           break;
         }
         case 'manual': {
           const r = acomp.registrarManual({ anime: id(req.id), episodio: id(req.episodio) });
-          result = r.ok ? { ok: true, texto: companion._animeRespostaRegistro(r, { manual: true }) } : r;
+          result = r.ok ? { ok: true, texto: companion._animeRespostaRegistro(r, { manual: true }) } : { ...r, aviso: avisoDe(r, req) };
+          if (r.ok && result.texto) companion.say(result.texto, 'speech');
           break;
         }
         case 'lote': {
-          const r = acomp.registrarLote({ anime: id(req.id), ate: id(req.ate) || null });
-          result = r.ok ? { ok: true, texto: companion._animeRespostaLote(r) } : r;
+          const r = acomp.registrarLote({ anime: id(req.id), de: id(req.de) || 1, ate: id(req.ate) || null, quantidade: id(req.quantidade) || null });
+          result = r.ok ? { ok: true, texto: companion._animeRespostaLote(r) } : { ...r, aviso: avisoDe(r, { ...req, episodio: req.ate }) };
           if (r.ok && result.texto) companion.say(result.texto, 'speech');
           break;
         }

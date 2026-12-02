@@ -54,6 +54,9 @@ export function animesVazio() {
     // Reserva (0.49.0): o que passou do teto do dia espera aqui e entra nos dias seguintes,
     // dentro do mesmo teto. Nada de episódio "valendo 0" e nada de passar do teto.
     reserva: [],
+    // Correções (01/12/2026): episódio tirado do histórico e registrado de novo ganha um id de
+    // crédito novo; com o id antigo a carteira via "repetido" e o episódio voltava sem JOJOcoins.
+    correcoes: {},
     stats: { eps: 0, epsAuto: 0, epsManual: 0, minutos: 0, filmes: 0, temporadas: 0, series: 0, longas: 0, retomadas: 0, generos: {}, porAnime: {}, porDia: {}, moedasDia: {} },
     janela: null, // cache do calendário geral { em, itens }
     seq: 0,
@@ -61,6 +64,8 @@ export function animesVazio() {
 }
 
 const inteiro = (n) => Number.isSafeInteger(n) && n >= 0;
+/** Id do crédito de um episódio ou revisita: muda a cada correção (`:v1`, `:v2`…). */
+const idCredito = (st, chave) => { const n = st.correcoes?.[chave] || 0; return `anime:${chave}${n ? `:v${n}` : ''}`; };
 
 /** Valida um estado salvo; lança se estiver corrompido (a gravação atômica volta à cópia anterior). */
 export function validarAnimes(v) {
@@ -73,6 +78,7 @@ export function validarAnimes(v) {
   }
   for (const k of ['enviadosOrdem', 'fila', 'historico', 'outbox', 'reserva']) if (!Array.isArray(st[k])) throw new Error('Registro de animes inválido.');
   if (!inteiro(st.creditados) || !inteiro(st.seq)) throw new Error('Registro de animes inválido.');
+  if (!st.correcoes || typeof st.correcoes !== 'object' || Array.isArray(st.correcoes)) st.correcoes = {};
   st.config.fuso = fusoValido(st.config.fuso);
   st.config.alertasPadrao = sanitizeAlertas(st.config.alertasPadrao) || [...ALERTAS_PADRAO];
   return st;
@@ -490,7 +496,14 @@ export class AcompanhamentoAnime {
   registrarManual({ anime, episodio, semRecompensa = false }) {
     const a = this.st.animes[anime];
     if (!a) return { ok: false, motivo: 'naoSegue' };
-    if (this.st.sessao && this.st.sessao.anime === anime && this.st.sessao.episodio === episodio) return this.concluirSessao();
+    const mesma = this.st.sessao && this.st.sessao.anime === anime && this.st.sessao.episodio === episodio;
+    if (mesma) {
+      this.tickSessao();
+      if (this.faltaParaConcluir() === 0) return this.concluirSessao();
+      // "Já assisti" com o cronômetro do mesmo episódio ligado (assistiu na TV/celular): vale
+      // como registro manual. Antes a sessão era interrompida e o episódio ficava sem JOJOcoins.
+      this._mutar((st) => { st.sessao = null; });
+    }
     if (!this.episodioValido(a, episodio)) return { ok: false, motivo: 'episodioInvalido', ultimo: ultimoDisponivel(a, this.now()) };
     const cabe = !semRecompensa && this._cabeNoTempo(a);
     // Além das 8 h de tela do dia o episódio não perde o valor: vai para a reserva (0.49.0).
@@ -507,6 +520,47 @@ export class AcompanhamentoAnime {
     return manual + dur <= LIMITES_ANIME.manualMinDia + LIMITES_ANIME.manualFolgaMin && total + dur <= 24 * 60;
   }
 
+  /**
+   * Regras de pagamento de um registro (dentro de um `_mutar`): o que cabe no teto de hoje vai
+   * para a fila da carteira; o resto, para a reserva (entra nos próximos dias, no mesmo teto).
+   * Usado pelo episódio avulso e pelos episódios marcados de uma vez.
+   */
+  _pagador(st, { anime, agora, dia, fator, semMoedas = false, creditos = [], reservados = [] }) {
+    const credita = (id, valor, rotulo) => {
+      if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
+      st.recIds[id] = agora; st.outbox.push({ id, valor, rotulo: rotulo.slice(0, 80), anime, em: agora }); creditos.push({ id, valor, rotulo });
+      return valor;
+    };
+    const reservar = (id, valor, rotulo, tipoTeto) => {
+      if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
+      st.recIds[id] = agora; st.reserva.push({ id, valor, rotulo: rotulo.slice(0, 80), anime, em: agora, teto: tipoTeto }); reservados.push({ id, valor, rotulo });
+      return valor;
+    };
+    // Bônus com teto próprio por dia (o que passar do teto espera na reserva).
+    st.stats.bonusDia ||= {};
+    const creditaBonus = (id, valor0, rotulo) => {
+      const valor = comFator(valor0, fator);
+      const resta = Math.max(0, LIMITES_ANIME.tetoDiaBonus - (st.stats.bonusDia[dia] || 0));
+      if (semMoedas || st.recIds[id]) return 0;
+      const agoraV = Math.min(valor, resta);
+      const v = agoraV > 0 ? credita(id, agoraV, rotulo) : 0;
+      if (v) st.stats.bonusDia[dia] = (st.stats.bonusDia[dia] || 0) + v;
+      if (valor - agoraV > 0) reservar(agoraV > 0 ? `${id}:r` : id, valor - agoraV, rotulo, 'bonus');
+      return valor;
+    };
+    // Episódio (ou revisita, ou lote) com valor: o que cabe hoje vai para a carteira; o resto, para a reserva.
+    const pagaEpisodio = (id, valor, rotulo) => {
+      if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
+      const ganho = st.stats.moedasDia[dia] || 0;
+      const hoje = Math.max(0, Math.min(valor, LIMITES_ANIME.tetoDiaEpisodios - ganho));
+      if (hoje > 0) credita(id, hoje, rotulo);
+      if (valor - hoje > 0) reservar(hoje > 0 ? `${id}:r` : id, valor - hoje, rotulo, 'episodios');
+      if (hoje > 0) st.stats.moedasDia[dia] = ganho + hoje;
+      return valor;
+    };
+    return { credita, reservar, creditaBonus, pagaEpisodio, creditos, reservados };
+  }
+
   /** Núcleo: registra o episódio, calcula a recompensa e põe os créditos na fila. */
   _registrarEpisodio({ anime, episodio, origem, verificado, minutos, sessao = null, semMoedas = false, motivoSemMoedas = null, relogioSuspeito = false }) {
     return this._mutar((st) => {
@@ -520,53 +574,20 @@ export class AcompanhamentoAnime {
       let tipo = 'episodio';
       let moedasBase = 0;
       const recId = (k) => `anime:${k}`;
-      const credita = (id, valor, rotulo) => {
-        if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
-        st.recIds[id] = agora; st.outbox.push({ id, valor, rotulo: rotulo.slice(0, 80), anime, em: agora }); creditos.push({ id, valor, rotulo });
-        return valor;
-      };
-      // O que não cabe no teto de hoje vai para a reserva (entra nos próximos dias, no mesmo teto).
-      const reservar = (id, valor, rotulo, tipoTeto) => {
-        if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
-        st.recIds[id] = agora; st.reserva.push({ id, valor, rotulo: rotulo.slice(0, 80), anime, em: agora, teto: tipoTeto }); reservados.push({ id, valor, rotulo });
-        return valor;
-      };
-      // Bônus com teto próprio por dia (o que passar do teto espera na reserva).
-      st.stats.bonusDia ||= {};
-      const creditaBonus = (id, valor0, rotulo) => {
-        const valor = comFator(valor0, fator);
-        const resta = Math.max(0, LIMITES_ANIME.tetoDiaBonus - (st.stats.bonusDia[dia] || 0));
-        if (semMoedas || st.recIds[id]) return 0;
-        const agoraV = Math.min(valor, resta);
-        const v = agoraV > 0 ? credita(id, agoraV, rotulo) : 0;
-        if (v) st.stats.bonusDia[dia] = (st.stats.bonusDia[dia] || 0) + v;
-        if (valor - agoraV > 0) reservar(agoraV > 0 ? `${id}:r` : id, valor - agoraV, rotulo, 'bonus');
-        return valor;
-      };
-      const ganhoDiaEps = st.stats.moedasDia[dia] || 0;
-      const cabeDia = (v) => Math.max(0, Math.min(v, LIMITES_ANIME.tetoDiaEpisodios - ganhoDiaEps));
-      // Episódio (ou revisita) com valor: o que cabe hoje vai para a carteira; o resto, para a reserva.
-      const pagaEpisodio = (id, valor, rotulo) => {
-        if (semMoedas || valor <= 0 || st.recIds[id]) return 0;
-        const hoje = cabeDia(valor);
-        if (hoje > 0) credita(id, hoje, rotulo);
-        if (valor - hoje > 0) reservar(hoje > 0 ? `${id}:r` : id, valor - hoje, rotulo, 'episodios');
-        if (hoje > 0) st.stats.moedasDia[dia] = ganhoDiaEps + hoje;
-        return valor;
-      };
+      const { credita, reservar, creditaBonus, pagaEpisodio } = this._pagador(st, { anime, agora, dia, fator, semMoedas, creditos, reservados });
       if (!anterior) {
         // Registro manual além das 8 h de tela do dia: o episódio vale o mesmo, mas espera na reserva.
         if (motivoSemMoedas === 'tempo' && !semMoedas) {
-          moedasBase = reservar(recId(`ep:${anime}:${episodio}`), base, `Anime: ${a.titulo} ep. ${episodio}`, 'episodios');
+          moedasBase = reservar(idCredito(st, `ep:${anime}:${episodio}`), base, `Anime: ${a.titulo} ep. ${episodio}`, 'episodios');
           motivoSemMoedas = 'reserva';
-        } else moedasBase = pagaEpisodio(recId(`ep:${anime}:${episodio}`), base, `Anime: ${a.titulo} ep. ${episodio}`);
+        } else moedasBase = pagaEpisodio(idCredito(st, `ep:${anime}:${episodio}`), base, `Anime: ${a.titulo} ep. ${episodio}`);
         if (!semMoedas && moedasBase > 0 && reservados.length && !motivoSemMoedas) motivoSemMoedas = 'reserva';
       } else {
         tipo = 'revisita';
         const ultima = anterior.ultimaRecompensa || anterior.em;
         const revisitasHoje = st.historico.filter((h) => h.tipo === 'revisita' && h.dia === dia && h.moedasBase > 0).length;
         if (agora - ultima >= LIMITES_ANIME.revisitaIntervaloDias * D && revisitasHoje < LIMITES_ANIME.revisitasDia) {
-          moedasBase = pagaEpisodio(recId(`rev:${anime}:${episodio}:${dia}`), valorRevisita(base), `Anime (revisita): ${a.titulo} ep. ${episodio}`);
+          moedasBase = pagaEpisodio(idCredito(st, `rev:${anime}:${episodio}:${dia}`), valorRevisita(base), `Anime (revisita): ${a.titulo} ep. ${episodio}`);
         } else if (!motivoSemMoedas) motivoSemMoedas = 'revisita';
       }
       const bonus = [];
@@ -638,23 +659,40 @@ export class AcompanhamentoAnime {
    * registrados. Conta nas estatísticas e nas conquistas; JOJOcoins não (é o passado dela,
    * sem tempo real de tela), exceto o que a economia decidir por cima. Um registro só no histórico.
    */
-  registrarLote({ anime, de = 1, ate = null }) {
+  registrarLote({ anime, de = 1, ate = null, quantidade = null }) {
     const a0 = this.st.animes[anime];
     if (!a0) return { ok: false, motivo: 'naoSegue' };
     const agora = this.now();
     const ultimo = a0.formato === 'MOVIE' ? 1 : ultimoDisponivel(a0, agora);
     if (!Number.isFinite(ultimo) || ultimo < 1) return { ok: false, motivo: 'semTotal', ultimo };
-    const fim = Math.min(ultimo, Number.isInteger(ate) && ate >= 1 ? ate : ultimo);
-    const ini = Math.max(1, Number.isInteger(de) ? de : 1);
-    if (ate != null && ate > ultimo) return { ok: false, motivo: 'episodioInvalido', ultimo };
+    // "Assisti 3 episódios de X": os próximos depois do último que ela marcou.
+    const qtd = Number.isInteger(quantidade) && quantidade >= 1 ? Math.min(quantidade, 2000) : null;
+    const ini = qtd ? (a0.prog.ultimoEp || 0) + 1 : Math.max(1, Number.isInteger(de) ? de : 1);
+    const pedidoAte = qtd ? ini + qtd - 1 : ate;
+    if (pedidoAte != null && pedidoAte > ultimo) return { ok: false, motivo: 'episodioInvalido', ultimo };
+    const fim = Math.min(ultimo, Number.isInteger(pedidoAte) && pedidoAte >= 1 ? pedidoAte : ultimo);
     const novos = [];
     for (let e = ini; e <= fim; e++) if (!a0.prog.vistos[e]) novos.push(e);
-    if (!novos.length) return { ok: true, quantidade: 0, novos: [], contas: {}, concluiuTemporada: false, concluiuSerie: false, titulo: a0.titulo, ate: fim };
+    if (!novos.length) return { ok: true, quantidade: 0, novos: [], contas: {}, concluiuTemporada: false, concluiuSerie: false, titulo: a0.titulo, ate: fim, creditos: [], reservados: [] };
     return this._mutar((st) => {
       const a = st.animes[anime]; const dia = diaLocal(agora, st.config.fuso);
       const contas = {};
       const cat = categoria(a.formato, duracaoPresumida(a.formato, a.duracao));
       const minutos = duracaoPresumida(a.formato, a.duracao);
+      // JOJOcoins por episódio (relato de 02/12/2026: marcar One Piece não rendia nada). Cada
+      // episódio novo vale o mesmo que registrado um a um; o que passar do teto de hoje espera na
+      // reserva e entra nos próximos dias. Um crédito só para o lote (estorno simples na correção).
+      const fator = fatorAnimes(this.concluidos(st));
+      const porEp = comFator(valorBase(a.formato, a.duracao), fator);
+      const creditos = []; const reservados = [];
+      const { creditaBonus, pagaEpisodio } = this._pagador(st, { anime, agora, dia, fator, creditos, reservados });
+      const vistosAntes = Object.keys(a.prog.vistos).length;
+      const chave = `lote:${anime}:${novos[0]}-${novos[novos.length - 1]}`;
+      const creditoId = idCredito(st, chave);
+      const rotulo = novos.length === 1 ? `Anime: ${a.titulo} ep. ${novos[0]}` : `Anime: ${a.titulo} ep. ${novos[0]} a ${novos[novos.length - 1]}`;
+      const moedasBase = pagaEpisodio(creditoId, porEp * novos.length, rotulo);
+      const bonus = [];
+      if (vistosAntes === 0) { const v = creditaBonus(`anime:primeiro:${anime}`, RECOMPENSA.primeiroEp, `Anime novo: ${a.titulo}`); if (v) bonus.push({ id: 'primeiroEp', valor: v }); }
       for (const e of novos) a.prog.vistos[e] = { em: agora, origem: 'lote', vezes: 1, ultimaRecompensa: agora };
       a.prog.ultimoVistoEm = agora; a.prog.ultimoEp = Math.max(a.prog.ultimoEp || 0, fim);
       if (a.prog.interrompido && a.prog.vistos[a.prog.interrompido.episodio]) a.prog.interrompido = null;
@@ -674,16 +712,24 @@ export class AcompanhamentoAnime {
           a.prog.temporadaConcluida = true;
           if (a.formato !== 'MOVIE') {
             concluiuTemporada = true; st.stats.temporadas += 1; contas.animeTemporadas = st.stats.temporadas;
+            { const v = creditaBonus(`anime:temp:${anime}`, RECOMPENSA.temporada, `Temporada concluída: ${a.titulo}`); if (v) bonus.push({ id: 'temporada', valor: v }); }
             const temSequencia = (a.relacoes || []).some((r) => r.tipo === 'SEQUEL' && r.formato !== 'MOVIE');
-            if (!temSequencia && a.status === 'FINISHED') { concluiuSerie = true; st.stats.series += 1; contas.animeSeries = st.stats.series; }
+            if (!temSequencia && a.status === 'FINISHED') {
+              concluiuSerie = true; st.stats.series += 1; contas.animeSeries = st.stats.series;
+              const v = creditaBonus(`anime:serie:${anime}`, RECOMPENSA.serie, `Anime concluído: ${a.titulo}`); if (v) bonus.push({ id: 'serie', valor: v });
+            }
             if ((a.episodios || 0) >= LIMITES_ANIME.obraLongaEps && !a.prog.obraLonga) { a.prog.obraLonga = true; st.stats.longas = contarLongas(st); contas.animeLongas = st.stats.longas; }
           }
         }
       }
+      const total$ = creditos.reduce((t, c) => t + c.valor, 0) + reservados.reduce((t, c) => t + c.valor, 0);
+      const reservado = reservados.reduce((t, c) => t + c.valor, 0);
+      pa.moedas += total$;
+      st.stats.porDia[dia] = (st.stats.porDia[dia] || 0) + total$;
       st.seq += 1;
-      const reg = { id: `h${st.seq}`, anime, titulo: a.titulo, episodio: fim, de: novos[0], quantidade: n, tipo: 'lote', origem: 'manual', verificado: false, categoria: cat, minutos: Math.round(minutos * n), moedasBase: 0, bonus: [], total: 0, em: agora, dia, sessao: null, relogioSuspeito: false, motivoSemMoedas: 'lote' };
+      const reg = { id: `h${st.seq}`, anime, titulo: a.titulo, episodio: novos[novos.length - 1], de: novos[0], quantidade: n, tipo: 'lote', origem: 'manual', verificado: false, categoria: cat, minutos: Math.round(minutos * n), moedasBase, porEpisodio: porEp, bonus, total: total$, reservado, fator: Math.round(fator * 100) / 100, chave, creditoId, em: agora, dia, sessao: null, relogioSuspeito: false, motivoSemMoedas: reservado > 0 ? 'reserva' : null };
       st.historico.push(reg); if (st.historico.length > HIST_MAX) st.historico = st.historico.slice(-HIST_MAX);
-      return { ok: true, quantidade: n, novos, registro: reg, contas, concluiuTemporada, concluiuSerie, titulo: a.titulo, ate: fim };
+      return { ok: true, quantidade: n, novos, registro: reg, contas, concluiuTemporada, concluiuSerie, titulo: a.titulo, ate: fim, creditos, reservados };
     });
   }
 
@@ -787,16 +833,33 @@ export class AcompanhamentoAnime {
         for (const [ep, v] of Object.entries(a.prog.vistos)) if (v.origem === 'lote' && v.em === h.em && Number(ep) >= (h.de || 1) && Number(ep) <= h.episodio) { delete a.prog.vistos[ep]; n++; }
         if (n && a.prog.temporadaConcluida) a.prog.temporadaConcluida = false;
         st.stats.eps = Math.max(0, st.stats.eps - n); st.stats.epsManual = Math.max(0, st.stats.epsManual - n);
-        const pa = st.stats.porAnime[h.anime]; if (pa) pa.eps = Math.max(0, pa.eps - n);
-        return { ok: true, estornos: [] };
+        const pa = st.stats.porAnime[h.anime]; if (pa) { pa.eps = Math.max(0, pa.eps - n); pa.moedas = Math.max(0, pa.moedas - (h.total || 0)); }
+        // JOJOcoins do lote (desde 02/12/2026): sai da fila/reserva o que não entrou; o resto é estornado.
+        if (!h.creditoId) return { ok: true, estornos: [] };
+        const deste = (c) => c.id === h.creditoId || c.id.startsWith(`${h.creditoId}:`);
+        const removido = [...st.outbox, ...(st.reserva || [])].filter(deste).reduce((t, c) => t + c.valor, 0);
+        st.outbox = st.outbox.filter((c) => !deste(c));
+        st.reserva = (st.reserva || []).filter((c) => !deste(c));
+        delete st.recIds[h.creditoId]; delete st.recIds[`${h.creditoId}:r`];
+        st.correcoes ||= {}; st.correcoes[h.chave] = (st.correcoes[h.chave] || 0) + 1;
+        const jaCreditado = Math.max(0, (h.moedasBase || 0) - removido);
+        // A carteira aceita até 5.000 por estorno: lote grande sai em partes (ids próprios, idempotentes).
+        const estornos = [];
+        for (let resto = jaCreditado, i = 0; resto > 0; i++) { const v = Math.min(5000, resto); estornos.push({ id: i ? `${h.creditoId}#${i}` : h.creditoId, valor: v, motivo: `Correção: ${h.titulo} ep. ${h.de || 1} a ${h.episodio}` }); resto -= v; }
+        return { ok: true, estornos };
       }
       // O que ainda está na fila ou na reserva sai de lá; só o que já foi creditado vira estorno.
-      const ids = [`anime:ep:${h.anime}:${h.episodio}`, `anime:rev:${h.anime}:${h.episodio}:${h.dia}`];
+      const chaves = [`ep:${h.anime}:${h.episodio}`, `rev:${h.anime}:${h.episodio}:${h.dia}`];
+      const ids = chaves.map((k) => idCredito(st, k));
       const deste = (c) => ids.some((id) => c.id === id || c.id.startsWith(`${id}:`));
       const removido = [...st.outbox, ...(st.reserva || [])].filter(deste).reduce((t, c) => t + c.valor, 0);
       st.outbox = st.outbox.filter((c) => !deste(c));
       st.reserva = (st.reserva || []).filter((c) => !deste(c));
       for (const id of ids) delete st.recIds[id];
+      // O próximo registro deste episódio usa um id novo (a carteira lembra o antigo).
+      st.correcoes ||= {};
+      const ch = chaves[h.tipo === 'revisita' ? 1 : 0];
+      st.correcoes[ch] = (st.correcoes[ch] || 0) + 1;
       const jaCreditado = Math.max(0, (h.moedasBase || 0) - removido);
       const estornos = jaCreditado > 0 ? [{ id: ids[h.tipo === 'revisita' ? 1 : 0], valor: jaCreditado, motivo: `Correção: ${h.titulo} ep. ${h.episodio}` }] : [];
       return { ok: true, estornos };

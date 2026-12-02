@@ -87,7 +87,12 @@ Tetos próprios: 300/dia de episódios e 250/dia de bônus (o que passar não é
   vale no máximo 10 min, então mexer no relógio do Windows não adianta.
 - Registro manual (TV/celular): recompensado até **8 h de tela por 24 h**; acima disso fica no histórico sem moedas.
 - O mesmo episódio nunca paga duas vezes; corrigir o histórico **estorna** (`Loja.estornar`, idempotente, saldo
-  nunca negativo).
+  nunca negativo). Registrado de novo depois da correção, ganha id de crédito novo (`anime:ep:<id>:<ep>:v1`,
+  contador em `correcoes`), senão a carteira via "repetido" e o episódio voltava sem JOJOcoins.
+- O tique da sessão e a fila de créditos rodam antes dos alertas, cada um isolado, e mesmo com o calendário
+  desligado (`animeAtivo`): o episódio conta o tempo real até o "Terminei". "Já assisti" com o cronômetro do
+  mesmo episódio ligado vale como registro manual. A aba mostra o resultado (JOJOcoins ou o motivo).
+- O teto do dia da carteira é comparado já com o Ímã: a sobra espera na fila em JOJOcoins-base.
 - Toda gravação é atômica; crédito pendente fica na fila e é drenado de novo se o app fechar no meio.
 
 ### Simulação (`node scripts/economia-anime-sim.mjs`, classes reais do app)
@@ -146,8 +151,13 @@ alertas padrão, fuso, detecção, exportar **.ics** (salva onde ela escolher; n
 - "Qual deles?": a resposta vale por 30 min e aceita "4", "o 4", "quero o 4", "opção 4", "a quarta"
   (`escolhaDaResposta`); número fora da lista pergunta de novo. `/anime <frase>` passa por `intencaoAnime`
   antes de virar busca ("/anime terminei X"). "quando sai X?"/"quanto ganho" usam a opção escolhida sem buscar de novo.
-- Marcar em lote: `AcompanhamentoAnime.registrarLote({ anime, de, ate })` (frases "já assisti X todo",
-  "marca X como assistido", "vi até o episódio N de X"; botão "Já vi tudo que saiu", ação `lote`). Um registro
-  `tipo: 'lote'` no histórico, sem JOJOcoins (é o passado dela), contando estatísticas e conquistas; `corrigir` desfaz.
+- Marcar em lote: `AcompanhamentoAnime.registrarLote({ anime, de, ate, quantidade })` (frases "já assisti X todo",
+  "marca X como assistido", "vi até o episódio N de X", "assisti os episódios A a B de X", "assisti 3 episódios de X"
+  = os próximos depois do último marcado; botão "Já vi tudo que saiu", ação `lote`). Um registro `tipo: 'lote'` no
+  histórico, contando estatísticas e conquistas. Desde 02/12/2026 (pedido do João: "considerando qualquer anime")
+  **cada episódio rende JOJOcoins** como se fosse registrado um a um (valor × fator de animes concluídos), mais
+  primeiro episódio, temporada e série: um crédito só (`anime:lote:<id>:<de>-<ate>`), o que passa do teto de 300/dia
+  espera na reserva e entra nos dias seguintes. `corrigir` desfaz e estorna o que já entrou (em partes de até 5.000).
+- "vi o episódio N de X" também registra o episódio (antes não era entendido).
 - Obra longa: conta ao concluir a temporada com 100+ episódios, com ou sem continuação (`prog.obraLonga`).
   `contasConquistas()` + `_animeReconciliarConquistas()` ao conectar destravam o que devia ter saído.

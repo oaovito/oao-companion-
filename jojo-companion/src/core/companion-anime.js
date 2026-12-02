@@ -96,7 +96,13 @@ export function instalarAnime(Companion) {
   /** Tique: alertas devidos → fila; entrega um da fila se puder; sessão; créditos; resumo. */
   P._animeTick = function () {
     const ac = this.animeAcomp;
-    if (!ac || !this.store.get().animeAtivo) return;
+    if (!ac) return;
+    // Sessão e JOJOcoins primeiro, cada um isolado e mesmo com o calendário desligado: antes um
+    // erro nos alertas (ou a chave do calendário desligada) parava a contagem do episódio, e o
+    // "Terminei" só via 10 min de um episódio de 24 (relato de 01/12/2026: anime sem JOJOcoins).
+    try { if (ac.st.sessao && !ac.st.sessao.pausada && ac.st.sessao.origem !== 'auto') ac.tickSessao({ tocando: true }); } catch { /* o próximo tique conta */ }
+    try { this._animeDrenar(); } catch { /* fica na fila */ }
+    if (!this.store.get().animeAtivo) return;
     const agora = ac.now();
     for (const d of ac.devidos(agora)) {
       if (d.descartar) { ac.marcarEnviados(d.cobre); continue; }
@@ -104,9 +110,6 @@ export function instalarAnime(Companion) {
       ac.enfileirar([d]);
     }
     if (this.animeApi && agora >= (this._animeSyncEm || 0) && !this._animeSincronizando) this.sincronizarAnime().catch(() => {});
-    // Sessão manual: conta o tempo real (monotônico) até ela dizer que terminou.
-    if (ac.st.sessao && !ac.st.sessao.pausada && ac.st.sessao.origem !== 'auto') ac.tickSessao({ tocando: true });
-    this._animeDrenar();
     this._animeEntregarFila();
     this._animeResumoDiario(agora);
   };
@@ -222,7 +225,10 @@ export function instalarAnime(Companion) {
     if (!ac.st.outbox.length) return [];
     // As moedas de anime têm reação própria (o gesto do anime); a genérica da loja espera.
     this._lojaGanhoUltimo = this.clock.now();
-    return ac.drenarCreditos((c) => this.loja.creditar(c), { restante: () => this.loja.restanteHoje?.() ?? Infinity });
+    // O teto do dia vale para o valor já multiplicado (Ímã): a sobra conta em JOJOcoins-base,
+    // senão o pedaço multiplicado além do teto sumia em vez de esperar na fila.
+    const restante = () => { const r = this.loja.restanteHoje?.() ?? Infinity; const m = this.loja.mods?.().moedas || 1; return Number.isFinite(r) ? Math.floor(r / Math.max(1, m)) : r; };
+    return ac.drenarCreditos((c) => this.loja.creditar(c), { restante });
   };
 
   /** Depois de registrar um episódio: conquistas, créditos e a reação temática. */
@@ -249,8 +255,16 @@ export function instalarAnime(Companion) {
     const ac = this.animeAcomp;
     if (!r.quantidade) return `${r.titulo} já estava todo marcado até o episódio ${r.ate}. Memória de tubarão: não esqueço nada.`;
     const { conquistas } = this._animeRecompensar(r);
-    const partes = [`Marcado: ${r.titulo}, ${r.quantidade === 1 ? `episódio ${r.novos[0]}` : `episódios ${r.novos[0]} a ${r.ate}`} (${r.quantidade} de uma vez). Passado não rende JOJOcoins, mas conta nas conquistas.`];
-    if (r.concluiuSerie || r.concluiuTemporada) partes.push(`${r.titulo} concluído.`);
+    const reg = r.registro || {};
+    const ultimo = r.novos[r.novos.length - 1];
+    const eps = r.quantidade === 1 ? `episódio ${r.novos[0]}` : `episódios ${r.novos[0]} a ${ultimo}`;
+    // Cada episódio rende JOJOcoins (02/12/2026); o que passa do teto de hoje entra nos próximos dias.
+    const partes = [reg.moedasBase > 0
+      ? `Marcado: ${r.titulo}, ${eps}. +${reg.moedasBase} JOJOcoins (${reg.porEpisodio} por episódio).`
+      : `Marcado: ${r.titulo}, ${eps}.`];
+    if (reg.reservado > 0) partes.push(`${reg.reservado} JOJOcoins passaram do teto de hoje e entram nos próximos dias. Nada se perde.`);
+    for (const b of reg.bonus || []) if (['primeiroEp', 'temporada', 'serie'].includes(b.id)) partes.push(this._animeFala(b.id, { nome: r.titulo, moedas: b.valor }));
+    if ((r.concluiuSerie || r.concluiuTemporada) && !(reg.bonus || []).some((b) => b.id === 'temporada' || b.id === 'serie')) partes.push(`${r.titulo} concluído.`);
     for (const c of conquistas) { partes.push(this._animeFala('conquista', { titulo: c.nome, moedas: c.moedas })); this._carimbo?.(`Conquista: ${c.nome}`); }
     const a = ac.anime(r.registro?.anime);
     if (a) this._animeVisita(a, conquistas.length ? 'conquista' : 'conclusao');
@@ -278,11 +292,13 @@ export function instalarAnime(Companion) {
     const moedas = creditado || r.creditos.reduce((t, c) => t + c.valor, 0);
     const vars = { nome: reg.titulo, ep: reg.episodio, moedas: reg.moedasBase };
     const partes = [];
+    // Uma frase só sobre o valor (antes o "já contei esse, sem pagar" saía junto do "+12 JOJOcoins"
+    // e parecia que o episódio não tinha contado; relato de 02/12/2026).
     if (reg.moedasBase > 0) partes.push(this._animeFala(manual ? 'manual' : reg.tipo === 'revisita' ? 'revisita' : 'conclusao', vars));
     else if (reg.motivoSemMoedas === 'tempo') partes.push(this._animeFala('manualSuspeito', vars));
-    if (reg.reservado > 0) partes.push(this._animeFala('reserva', { moedas: reg.reservado }));
     else if (reg.motivoSemMoedas === 'tetoDia') partes.push(this._animeFala('tetoDia', vars));
     else partes.push(this._animeFala('semRecompensa', vars));
+    if (reg.reservado > 0) partes.push(this._animeFala('reserva', { moedas: reg.reservado }));
     for (const b of reg.bonus || []) if (['primeiroEp', 'retomada', 'temporada', 'serie'].includes(b.id)) partes.push(this._animeFala(b.id, { nome: reg.titulo, moedas: b.valor }));
     for (const c of conquistas) { partes.push(this._animeFala('conquista', { titulo: c.nome, moedas: c.moedas })); this._carimbo?.(`Conquista: ${c.nome}`); }
     if (reg.relogioSuspeito) partes.push('O relógio do PC mudou no meio do episódio; contei só o tempo que passou de verdade.');
@@ -623,9 +639,9 @@ export function instalarAnime(Companion) {
       }
       case 'lote': {
         if (!a) { if (!it.nome) return 'Qual anime você já viu?'; const p = await resolver(); if (p) return p; }
-        const r = ac.registrarLote({ anime: a.id, ate: it.ate ?? null });
+        const r = ac.registrarLote({ anime: a.id, de: it.de ?? 1, ate: it.ate ?? null, quantidade: it.quantidade ?? null });
         if (!r.ok) {
-          if (r.motivo === 'episodioInvalido') return `${a.titulo} ainda não chegou no episódio ${it.ate}. Último que saiu: ${Number.isFinite(r.ultimo) ? r.ultimo : '—'}.`;
+          if (r.motivo === 'episodioInvalido') return it.quantidade ? `${a.titulo} ainda não tem tantos episódios depois do ${a.prog?.ultimoEp || 0}. Último que saiu: ${Number.isFinite(r.ultimo) ? r.ultimo : '—'}.` : `${a.titulo} ainda não chegou no episódio ${it.ate}. Último que saiu: ${Number.isFinite(r.ultimo) ? r.ultimo : '—'}.`;
           if (r.motivo === 'semTotal') return `A fonte não diz quantos episódios ${a.titulo} tem. Me fala até qual você viu: "vi até o episódio 50 de ${a.titulo}".`;
           return 'Não consegui marcar.';
         }

@@ -314,6 +314,7 @@ export class Rpg {
       this.st.esp.atual = id; this.st.esp.trocaEm = this.now();
       this.st.esp.xp[id] ||= 0;
       this._liberarHabEsp(id);
+      this._cacheEfeitos = null; this._ajustarEquipados();
       this._hist('especializacao', `Agora é ${e.nome}. O progresso das outras fica guardado.`);
       return { ok: true, esp: e, fala: e.falas[0] };
     });
@@ -749,15 +750,34 @@ export class Rpg {
       return { ok: true, receita: r, texto: `${r.nome} pronto. ${txt}`, anim: 'beberShake', ...out };
     });
   }
+  /**
+   * Equipa um artefato. Com os espaços cheios, troca pelo equipado há mais tempo (o primeiro
+   * da lista) em vez de recusar: antes o botão "Equipar" não fazia nada visível (relato de
+   * 01/12/2026). A resposta sempre diz o que mudou.
+   */
   equipar(id) {
-    if (!this.st.artefatos[id]) return { ok: false, motivo: 'Ele não tem esse artefato.' };
-    if (this.st.equipados.includes(id)) return { ok: false, motivo: 'Já está equipado.' };
-    if (this.st.equipados.length >= this._slots()) return { ok: false, motivo: `Espaços cheios (${this._slots()}). Tire um antes.` };
-    return this.mutar(() => { this.st.equipados.push(id); return { ok: true }; });
+    const a = ARTEFATO_POR_ID.get(id);
+    if (!a || !this.st.artefatos[id]) return { ok: false, motivo: 'Ele não tem esse artefato.' };
+    if (this.st.equipados.includes(id)) return { ok: false, motivo: `${a.nome} já está equipado.` };
+    const slots = this._slots();
+    if (slots < 1) return { ok: false, motivo: 'Nenhum espaço de artefato liberado ainda.' };
+    return this.mutar(() => {
+      const saiu = [];
+      while (this.st.equipados.length >= slots) saiu.push(this.st.equipados.shift());
+      this.st.equipados.push(id);
+      const nomes = saiu.map((x) => ARTEFATO_POR_ID.get(x)?.nome).filter(Boolean);
+      return { ok: true, equipado: id, trocou: saiu, texto: nomes.length ? `${a.nome} equipado no lugar de ${nomes.join(' e ')}.` : `${a.nome} equipado.` };
+    });
   }
   desequipar(id) {
-    if (!this.st.equipados.includes(id)) return { ok: false, motivo: 'Não está equipado.' };
-    return this.mutar(() => { this.st.equipados = this.st.equipados.filter((x) => x !== id); return { ok: true }; });
+    const a = ARTEFATO_POR_ID.get(id);
+    if (!this.st.equipados.includes(id)) return { ok: false, motivo: `${a?.nome || 'Esse artefato'} não está equipado.` };
+    return this.mutar(() => { this.st.equipados = this.st.equipados.filter((x) => x !== id); return { ok: true, texto: `${a?.nome || 'Artefato'} guardado.` }; });
+  }
+  /** Espaços diminuíram (ex.: trocou a especialização da Vitrine): os últimos equipados saem. */
+  _ajustarEquipados() {
+    const slots = this._slots();
+    if (this.st.equipados.length > slots) this.st.equipados = this.st.equipados.slice(0, Math.max(0, slots));
   }
 
   // ------------------------------------------------------------ segredos

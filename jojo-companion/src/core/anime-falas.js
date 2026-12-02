@@ -162,7 +162,7 @@ export const FALAS_ANIME = Object.freeze({
     '{moedas} JOJOcoins desse ficaram guardadas: o teto de hoje encheu, entram nos próximos dias.',
     'Guardei {moedas} JOJOcoins na reserva. Teto do dia é teto, mas eu não roubo de você.',
   ],
-  manual: ['Anotado como autodeclarado: {nome}, episódio {ep}. +{moedas} JOJOcoins.', 'Registrado: {nome} {ep}. Confio em você. Mais ou menos.'],
+  manual: ['Anotado como autodeclarado: {nome}, episódio {ep}. +{moedas} JOJOcoins.', 'Registrado: {nome}, episódio {ep}. +{moedas} JOJOcoins. Confio em você. Mais ou menos.'],
   quantoGanho: [
     'Episódio de {nome} vale {moedas} JOJOcoins. {extra}',
     '{nome}: {moedas} JOJOcoins por episódio inteiro. {extra}',

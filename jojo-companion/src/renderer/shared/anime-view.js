@@ -42,7 +42,9 @@ export class AnimeView {
     let r;
     try { r = await this.api.anime(req); } catch { r = { error: 'Não consegui falar com o JoJo agora.' }; }
     if (r?.anime) this.s = r.anime;
-    this.aviso = r?.error || null;
+    // O resultado aparece na aba: JOJOcoins ganhos, ou por que não rendeu.
+    this.aviso = r?.error || r?.result?.aviso || r?.result?.texto || null;
+    this.avisoOk = !r?.error && !r?.result?.aviso && !!r?.result?.texto;
     this.render();
     return r;
   }
@@ -75,7 +77,7 @@ export class AnimeView {
     r.replaceChildren();
     if (!this.s) { r.append(el('p', { class: 'muted' }, this.aviso || 'Carregando…')); return; }
     if (!this.s.ativo) r.append(el('div', { class: 'card' }, el('p', {}, 'O calendário de anime está desligado em Configurações → Privacidade.')));
-    if (this.aviso) r.append(el('p', { class: 'aviso' }, this.aviso));
+    if (this.aviso) r.append(el('p', { class: this.avisoOk ? 'aviso ok' : 'aviso', role: 'status' }, this.aviso));
     r.append(this._cabecalho(), this._abas(), this._filtros());
     const corpo = el('div', { class: 'an-corpo' });
     r.append(corpo);
