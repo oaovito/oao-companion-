@@ -113,6 +113,8 @@ export function intencaoAnime(texto) {
     const viu = /\b(ja )?(assisti|vi|terminei|zerei|maratonei)\b/.test(n) && !/\?$/.test(String(texto).trim()) && !/\b(vou|sair|lancar)\b/.test(n);
     let nome = null;
     m = n.match(/^(?:marca|marcar|marque|registra|registrar|bota|coloca)\s+(?:o anime |o |a )?(.+?)\s+como\s+(?:ja\s+)?(?:assistid[oa]|vist[oa]|complet[oa]|conclui?d[oa]|terminad[oa])(?:\s+ate o (?:episodio |ep )?\d{1,5})?$/);
+    // "Marca academia como concluído" é tarefa, não anime: concluído/completo/terminado só valem com "anime" na frase.
+    if (m && !/\bcomo\s+(?:ja\s+)?(?:assistid|vist)/.test(n) && !/\banime\b/.test(n)) m = null;
     if (m) nome = m[1];
     else if (viu && (inteiro.test(n) || ateEp)) {
       m = n.match(/\b(?:assisti|vi|terminei|zerei|maratonei)\s+(?:a |o )?(?:tod[oa]s? os episodios (?:de|do|da) |todos os eps (?:de|do|da) |ate o (?:episodio |ep )?\d{1,5} (?:de|do|da) |tudo (?:de|do|da) |tod[oa] (?:o |a )?(?:anime )?(?:de |do |da )?)?(.+)$/);

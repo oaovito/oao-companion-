@@ -32,6 +32,8 @@ const GRUPOS = {
 };
 const GRUPO_DO_CANAL = new Map(Object.entries(GRUPOS).flatMap(([g, d]) => d.canais.map((c) => [c, { nome: g, ...d }])));
 export const CANAIS_MOVIMENTO = [...GRUPO_DO_CANAL.keys()];
+// Mudança mínima por décimo de segundo para contar como movimento visível, por grupo.
+const VISIVEL = { giro: 0.3, posicao: 0.15, pernas: 0.3, escala: 0.002, rosto: 0.01 };
 const CANAIS_ROSTO = new Set([...GRUPOS.rosto.canais, 'happyEyes', 'heartEyes', 'tongue']);
 const CANAIS_OLHO = ['eyeOpen', 'happyEyes', 'heartEyes'];
 
@@ -55,16 +57,15 @@ const EASE = {
 export function valorTrilha(keys, t, padraoEase = 'inOut') {
   if (!keys?.length) return 0;
   if (t <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) {
-    const [t1, v1, e] = keys[i];
-    const [t0, v0] = keys[i - 1];
-    if (t <= t1) {
-      if (e === 'step') return v0;
-      const u = t1 > t0 ? (t - t0) / (t1 - t0) : 1;
-      return v0 + (v1 - v0) * (EASE[e] || EASE[padraoEase] || EASE.inOut)(u);
-    }
-  }
-  return keys[keys.length - 1][1];
+  const n = keys.length;
+  if (t > keys[n - 1][0]) return keys[n - 1][1];
+  // Busca binária pela primeira chave com tempo >= t (trilhas amostradas têm centenas de chaves).
+  let lo = 1, hi = n - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m][0] < t) lo = m + 1; else hi = m; }
+  const k1 = keys[lo], k0 = keys[lo - 1];
+  if (k1[2] === 'step') return k0[1];
+  const u = k1[0] > k0[0] ? (t - k0[0]) / (k1[0] - k0[0]) : 1;
+  return k0[1] + (k1[1] - k0[1]) * (EASE[k1[2]] || EASE[padraoEase] || EASE.inOut)(u);
 }
 
 // ------------------------------------------------------------------ polimento
@@ -177,7 +178,32 @@ function amostrar(durMs, fn, passo = 2) {
   const keys = [];
   for (let q = 0; q <= n; q += passo) keys.push([r4(q / n), r3(fn(q / n))]);
   if (keys[keys.length - 1][0] < 1) keys.push([1, r3(fn(1))]);
-  return keys;
+  return enxugar(keys);
+}
+
+/**
+ * Tira os quadros-chave que a curva suave entre os vizinhos já reproduz (erro até 3% da amplitude):
+ * mesma animação na tela, conjunto bem menor para montar e mandar ao overlay na abertura.
+ */
+function enxugar(keys) {
+  if (keys.length <= 2) return keys;
+  let min = Infinity, max = -Infinity;
+  for (const [, v] of keys) { if (v < min) min = v; if (v > max) max = v; }
+  const tol = Math.max((max - min) * 0.03, 1e-3);
+  if (max - min <= tol) return [[0, keys[0][1]], [1, keys[keys.length - 1][1]]];
+  const out = [keys[0]];
+  let a = 0;
+  for (let i = 1; i < keys.length - 1; i++) {
+    const [t0, v0] = keys[a], [t1, v1] = keys[i + 1];
+    let ok = true;
+    for (let j = a + 1; j <= i && ok; j++) {
+      const u = (keys[j][0] - t0) / (t1 - t0);
+      ok = Math.abs(v0 + (v1 - v0) * EASE.inOut(u) - keys[j][1]) <= tol;
+    }
+    if (!ok) { out.push(keys[i]); a = i; }
+  }
+  out.push(keys[keys.length - 1]);
+  return out;
 }
 
 /**
@@ -186,6 +212,8 @@ function amostrar(durMs, fn, passo = 2) {
  */
 export function polirAnimacao(anim, nome = '') {
   if (!anim?.tracks || anim.stepFps || anim.padrao === 'areia') return anim;
+  // Transições de mistura (sentar, levantar, deitar) não têm trilha própria: o movimento vem do blend.
+  if (semMovimentoProprio(anim)) return anim;
   const dur = Math.max(1, anim.duration || 1000);
   const tracks = {};
   for (const [ch, keys] of Object.entries(anim.tracks)) tracks[ch] = polirTrilha(ch, keys, dur);
@@ -195,7 +223,11 @@ export function polirAnimacao(anim, nome = '') {
   // Respiração: o peito sobe e desce (número inteiro de ciclos: a repetição não dá tranco).
   if (!anim.tracks.squashY && !anim.tracks.scale && dur >= 1200) {
     const ciclos = Math.max(1, Math.round(dur / 1700));
-    tracks.squashY = amostrar(dur, (t) => 1 + 0.012 * Math.sin(2 * Math.PI * ciclos * t), 3);
+    // Picos e vales da senoide com curva suave entre eles (a mesma respiração com poucas chaves).
+    const resp = [[0, 1]];
+    for (let k = 0; k < 2 * ciclos; k++) resp.push([r4((2 * k + 1) / (4 * ciclos)), k % 2 ? 0.988 : 1.012]);
+    resp.push([1, 1]);
+    tracks.squashY = resp;
   }
   const v = (ch, t) => (tracks[ch] ? valorTrilha(tracks[ch], clamp(t, 0, 1)) : ch === 'squashY' ? 1 : 0);
   const lag = (3 * QUADRO) / dur;
@@ -334,7 +366,11 @@ export function avaliarAnimacao(anim, { fpsGlobal = PADRAO_FPS } = {}) {
       const dv = v1 - v0;
       if (!dv) continue;
       transicoes++;
-      tempos.add(Math.round(t1 * durS * 10));
+      // Batidas: cada décimo de segundo em que algo se mexe de forma visível (vale também para
+      // curvas amostradas e enxugadas, que têm poucas chaves e movimento contínuo).
+      const s0 = Math.round(t0 * durS * 10), s1 = Math.max(s0 + 1, Math.round(t1 * durS * 10));
+      if (Math.abs(dv) / (s1 - s0) >= VISIVEL[g.nome]) for (let q = s0 + 1; q <= s1; q++) tempos.add(q);
+      else tempos.add(s1);
       // Salto: troca seca, ou uma mudança grande em menos de um quadro (a 30 qps).
       if ((e === 'step' && fps < PADRAO_FPS) || (e === 'step' && Math.abs(dv) >= g.grande * 0.5) || ((t1 - t0) < f * 0.9 && Math.abs(dv) >= g.grande * 0.5)) saltos++;
     }
@@ -361,6 +397,7 @@ export function avaliarAnimacao(anim, { fpsGlobal = PADRAO_FPS } = {}) {
   return { nota, criterios: Object.fromEntries(Object.entries(crit).map(([k, v]) => [k, Math.round(v * 100) / 100])), falhas, noPadrao: nota >= NOTA_MINIMA };
 }
 
+const CALMAS_DE_PROPOSITO = new Set(['meditate']);
 const semMovimentoProprio = (a) => {
   const t = Object.entries(a.tracks || {}).filter(([, k]) => Array.isArray(k) && new Set(k.map((x) => x[1])).size > 1);
   return !t.length || t.every(([c]) => c === 'alpha') || (!!a.tracks?.alpha && a.tracks.alpha.every((k) => k[1] === 0));
@@ -376,6 +413,8 @@ export function auditarConjunto(anims) {
     if (a.stepFps && a.padrao !== 'areia') { desenhoProprio.push(nome); continue; }
     // Sem trilhas próprias (a pose vem da mistura entre estados) ou invisível: nada para avaliar.
     if (semMovimentoProprio(a)) { transicoes.push(nome); continue; }
+    // Meditação do Modo Trabalho: calma e discreta de propósito (olhos fechados, só respira).
+    if (CALMAS_DE_PROPOSITO.has(nome)) { transicoes.push(nome); continue; }
     notas[nome] = avaliarAnimacao(a, { fpsGlobal });
   }
   const lista = Object.values(notas);

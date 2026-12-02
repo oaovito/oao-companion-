@@ -165,3 +165,10 @@ test('anime: "já vi tudo" sem anime no assunto não sequestra a conversa', asyn
     assert.notEqual(r?.intent, 'anime');
   } finally { e.companion.stop(); }
 });
+
+test('tarefa concluída não vira anime em lote ("marca academia como concluído")', () => {
+  assert.notEqual(intencaoAnime('Marca academia como concluído.')?.tipo, 'lote');
+  assert.notEqual(intencaoAnime('marca estudar como completo')?.tipo, 'lote');
+  assert.equal(intencaoAnime('marca bleach como assistido')?.tipo, 'lote');
+  assert.equal(intencaoAnime('marca o anime bleach como concluído')?.tipo, 'lote');
+});
