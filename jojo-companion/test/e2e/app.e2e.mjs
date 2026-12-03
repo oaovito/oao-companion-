@@ -84,6 +84,8 @@ test('overlay: sem foco, sempre por cima, click-through e sem erros no renderer'
       };
     });
     assert.deepEqual(props, { count: 1, focusable: false, onTop: true, visible: true, focused: false, mode: 'passthrough' });
+    // O primeiro quadro sai depois de montar as animações (0.49.0: catálogo maior, montagem mais longa no CI).
+    await win.waitForFunction(() => window.__jojoRenderer?.lastFrame > 0, null, { timeout: 15000 }).catch(() => {});
     const r = await win.evaluate(() => ({ anim: window.__jojoRenderer.anim, frame: window.__jojoRenderer.lastFrame }));
     assert.ok(r.anim);
     assert.ok(r.frame > 0, 'renderizou quadros');
