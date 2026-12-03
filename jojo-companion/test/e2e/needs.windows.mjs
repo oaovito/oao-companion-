@@ -105,7 +105,7 @@ test('visuais por nível Windows: peça nova ao subir, aviso, desenho com os can
     assert.ok(itens.every((i) => /^“.+” — de .+/.test(i.desc)), 'descrição com a frase e de onde vem');
     // Trancados: só cadeado e nível, nada do que é.
     const cadeados = await page.$$eval('#guardaRoupa .cadeado', (cs) => cs.map((c) => c.textContent.trim()));
-    assert.equal(cadeados.length, 185 + 19 + 47 + 93 + 46 + 46, 'níveis 16 a 200, 19 de South Park, 47 memes, 93 animes, 46 memes BR e 46 jogos');
+    assert.equal(cadeados.length, 385 + 19 + 47 + 93 + 46 + 46, 'níveis 16 a 400, 19 de South Park, 47 memes, 93 animes, 46 memes BR e 46 jogos');
     assert.ok(cadeados.every((t) => /^🔒nível \d+$/.test(t)), cadeados.slice(0, 3).join(' | '));
     const texto = await page.locator('#guardaRoupa').textContent();
     assert.ok(!/Sunga de pose|Ushanka|Sabre de luz|Aura dourada|Plus Ultra|Grimório|Sol do Orgulho/.test(texto), 'nenhum item futuro revelado');
