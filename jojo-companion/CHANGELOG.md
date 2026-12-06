@@ -8,7 +8,8 @@
   inatividade prolongada), com teto diário próprio, e cumprem a missão diária de jogo da Steam. A Central mostra
   o card "Outros jogos da Steam" com o jogo aberto, as sessões, os minutos e o XP.
 - Ao abrir o client do League of Legends, o JoJo se despede do jeito dele (até no modo foco) e fecha por completo,
-  para não pesar no desempenho do jogo. Ele volta sozinho quando o League of Legends fecha.
+  para não pesar no desempenho do jogo. Ele volta sozinho quando o League of Legends fecha. É temporário: a partir
+  de 1º de fevereiro de 2027 volta o jeito antigo (fica de mau humor e some enquanto o jogo está na frente).
 
 ### Correções
 - O JoJo aparecia dentro de um retângulo preto em vez de ficar solto na área de trabalho desde a 0.49.0: o modo

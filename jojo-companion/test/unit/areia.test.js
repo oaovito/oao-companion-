@@ -280,6 +280,7 @@ test('client do LoL (pedido do João, 06/12): cu de areia mesmo no foco, fora da
   const e = started();
   try {
     const c = e.companion;
+    c.dateNow = () => new Date('2026-12-06T18:00:00-03:00'); // dentro do período temporário
     c.startFocus(25, 'estudo');
     let fechou = 0;
     const antes = c.progress.st.areia?.ultimaVez;
@@ -302,12 +303,34 @@ test('client do LoL: Modo Trabalho não toca a cena, mas fecha igual', () => {
   const e = started();
   try {
     const c = e.companion;
+    c.dateNow = () => new Date('2026-12-06T18:00:00-03:00');
     c.startWork();
     let fechou = 0;
     assert.equal(c.lolClienteAbriu(() => { fechou++; }), false);
     assert.notEqual(c.behavior.state, 'areia');
     e.clock.advance(400);
     assert.equal(fechou, 1);
+  } finally {
+    e.companion.stop();
+  }
+});
+
+test('client do LoL: temporário até o fim de janeiro de 2027, depois volta o mau humor antigo', async () => {
+  const { lolClienteTemporario, LOL_CLIENTE_ATE } = await import('../../src/core/companion.js');
+  assert.equal(lolClienteTemporario(new Date('2027-01-31T23:59:00-03:00')), true);
+  assert.equal(lolClienteTemporario(new Date('2027-02-01T00:00:00-03:00')), false);
+  assert.equal(LOL_CLIENTE_ATE, Date.parse('2027-02-01T00:00:00-03:00'));
+  const e = started();
+  try {
+    const c = e.companion;
+    c.dateNow = () => new Date('2027-02-02T15:00:00-03:00');
+    let fechou = 0;
+    assert.equal(c.lolClienteAbriu(() => { fechou++; }), false);
+    e.clock.advance(AREIA_MS + 1000);
+    assert.equal(fechou, 0, 'não fecha mais');
+    assert.notEqual(c.behavior.state, 'areia');
+    c.onForeground({ lol: true });
+    assert.equal(c.lolLeaving, true, 'volta a sair emburrado como antes');
   } finally {
     e.companion.stop();
   }

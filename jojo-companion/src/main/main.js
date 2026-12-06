@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Companion } from '../core/companion.js';
+import { Companion, lolClienteTemporario } from '../core/companion.js';
 import { SettingsStore } from '../core/settings-store.js';
 import { DEFAULTS } from '../core/settings-schema.js';
 import { sanitizePersonality, PERSONALITY_DEFAULTS, phraseFilter } from '../core/personality.js';
@@ -813,7 +813,7 @@ function main() {
           const s = store.get();
           const res = await fullscreen.detect(r => screen.screenToDipRect(null, r), screen.getAllDisplays(), {
             instagram: personality.get().instagram.ativo, lol: s.lolBronca, spotify: s.spotifyReacoes,
-            percepcao: s.percepcaoTela, darkest: s.darkestAtivo, games: true, lolCliente: true, spotifyExe: TEST ? process.env.JOJO_SPOTIFY_EXE : undefined,
+            percepcao: s.percepcaoTela, darkest: s.darkestAtivo, games: true, lolCliente: lolClienteTemporario(), spotifyExe: TEST ? process.env.JOJO_SPOTIFY_EXE : undefined,
             displayPixels: screen.getAllDisplays().map(d => ({ id: d.id, bounds: screen.dipToScreenRect(null, d.bounds) })),
           });
           if (epoch !== environmentEpoch || companion.suspended) return;

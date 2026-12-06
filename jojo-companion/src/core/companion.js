@@ -67,6 +67,12 @@ import { falaDoRitual } from './rituais.js';
 import { AnimeCalendario, episodiosNovos, visualDoAnime, normTitulo, ANIME_MAX } from './anime-calendario.js';
 import { aplicarNivel, vestirVisual, melhorConjunto, canaisVisual, acharVisual, sanitizeVisual, avisoVisual, marcarVistos, pecaLiberada, visuaisLiberados, FALAS_VISUAL, visuaisComAnimacao } from './visual-nivel.js';
 import { memeDoTexto, animDoMeme, itensDeMemes } from './memes-br.js';
+
+/** Fim do "LoL fecha o JoJo": 01/02/2027 00:00 em Brasília. Depois disso, só o mau humor antigo. */
+export const LOL_CLIENTE_ATE = Date.parse('2027-02-01T03:00:00Z');
+export function lolClienteTemporario(data = new Date()) {
+  return new Date(data).getTime() < LOL_CLIENTE_ATE;
+}
 const CADERNINHO_MS = 4500; // a raiva do xingamento termina antes do caderninho abrir
 
 const TOOLBAR_SIZE = { width: 382, height: 50 };
@@ -5133,6 +5139,8 @@ export class Companion {
    * ela: fecha sem a cena. Devolve true se a cena começou.
    */
   lolClienteAbriu(fechar) {
+    // Temporário (João, 06/12/2026): só até o fim de janeiro de 2027; depois volta o comportamento antigo.
+    if (!lolClienteTemporario(this.dateNow())) return false;
     if (this.lolCliente) return false;
     this.lolCliente = true;
     const r = this.areiaNaPraia({ lol: true });
