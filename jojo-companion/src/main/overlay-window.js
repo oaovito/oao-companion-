@@ -54,6 +54,8 @@ export class OverlayWindow {
         devTools: process.env.JOJO_DEVTOOLS === '1',
       },
     });
+    // Marca antes de qualquer microtarefa: o tema (src/main/tema.js) nunca pinta o fundo desta janela.
+    win.__jojoTransparente = true;
     this.win = win;
     win.setAlwaysOnTop(true, 'floating');
     win.setIgnoreMouseEvents(true);

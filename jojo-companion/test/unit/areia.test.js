@@ -275,3 +275,40 @@ test('evento secreto: só elegível quando a areia pode tocar', async () => {
   assert.ok(!rpg.elegiveis({}).some((x) => x.id === 'areiaNaPraia'));
   assert.ok(rpg.elegiveis({ livres: ['areia'] }).some((x) => x.id === 'areiaNaPraia'));
 });
+
+test('client do LoL (pedido do João, 06/12): cu de areia mesmo no foco, fora da cota, e depois fecha', () => {
+  const e = started();
+  try {
+    const c = e.companion;
+    c.startFocus(25, 'estudo');
+    let fechou = 0;
+    const antes = c.progress.st.areia?.ultimaVez;
+    assert.equal(c.lolClienteAbriu(() => { fechou++; }), true);
+    assert.equal(c.behavior.state, 'areia', 'toca no modo foco');
+    assert.equal(c.progress.st.areia.ultimaVez, antes, 'não gasta a vez da semana');
+    assert.equal(c.lolClienteAbriu(() => { fechou++; }), false, 'uma vez por abertura');
+    c.onForeground({ lol: true });
+    assert.equal(c.lolLeaving, undefined, 'sem a saída emburrada por cima da cena');
+    e.clock.advance(AREIA_MS - 500);
+    assert.equal(fechou, 0, 'espera a cena acabar');
+    e.clock.advance(1200);
+    assert.equal(fechou, 1, 'fecha por completo depois da cena');
+  } finally {
+    e.companion.stop();
+  }
+});
+
+test('client do LoL: Modo Trabalho não toca a cena, mas fecha igual', () => {
+  const e = started();
+  try {
+    const c = e.companion;
+    c.startWork();
+    let fechou = 0;
+    assert.equal(c.lolClienteAbriu(() => { fechou++; }), false);
+    assert.notEqual(c.behavior.state, 'areia');
+    e.clock.advance(400);
+    assert.equal(fechou, 1);
+  } finally {
+    e.companion.stop();
+  }
+});

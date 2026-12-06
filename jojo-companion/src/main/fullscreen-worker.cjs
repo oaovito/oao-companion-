@@ -21,6 +21,15 @@ const { identifyGame } = require('../core/steam-library.cjs');
 const winPath = require('node:path').win32;
 let gameInventory = { known: false, roots: [], games: [] };
 let gameScanAt = 0, gameKnown = [], rejectedDarkest = false;
+// Client do League of Legends aberto (0.49.1): só o nome dos processos, a cada 2 s no máximo.
+const LOL_CLIENTE = /^(leagueclient|leagueclientux|leagueclientuxrender|league of legends)\.exe$/i;
+let lolClienteAt = 0, lolCliente = false;
+function lolClienteAberto(at = Date.now()) {
+  if (at < lolClienteAt) return lolCliente;
+  lolClienteAt = at + 2000;
+  lolCliente = knownProcesses(true).some(p => LOL_CLIENTE.test(p.name));
+  return lolCliente;
+}
 const fs = require('node:fs');
 const { isDiscord, brandFor } = require('../core/windows-app-policy.cjs');
 const cancelledDiscord = new Set();
@@ -150,7 +159,10 @@ function gameFor(info) {
   return game ? { appId: game.appId, pid: info.pid, processKey: info.key } : null;
 }
 function detectGames() {
-  if (gameInventory.known === false) return { known: false, reason: 'inventory_unavailable', checkedAt: Date.now(),
+  // 0.49.1: leitura parcial (um manifesto travado pela Steam, uma biblioteca sem permissão) não apaga
+  // os jogos que foram lidos e validados: eles continuam contando. Sem nenhum jogo lido, tudo pausa.
+  const parcial = gameInventory.known === false;
+  if (parcial && !(gameInventory.games || []).length) return { known: false, reason: 'inventory_unavailable', checkedAt: Date.now(),
     darkest: { known: false, reason: 'inventory_unavailable' } };
   const at = Date.now(), hwnd = api.GetForegroundWindow();
   const pid = [0]; if (hwnd && api.IsWindowVisible(hwnd) && !api.IsIconic(hwnd) && !own.has(String(hwnd))) api.GetWindowThreadProcessId(hwnd, pid);
@@ -171,7 +183,9 @@ function detectGames() {
   if (active && !gameKnown.some(game => game.processKey === active.processKey)) gameKnown.push(active);
   const games = gameKnown.filter(game => !game.steam).map(game => ({ appId: game.appId, processKey: game.processKey, active: game.processKey === active?.processKey }));
   const darkest = games.find(game => game.appId === '262060' && game.active) || games.find(game => game.appId === '262060');
-  return { known: true, checkedAt: at, steamRunning: gameKnown.some(game => game.steam), games,
+  if (parcial && !darkest) return { known: true, partial: true, checkedAt: at, steamRunning: gameKnown.some(game => game.steam), games,
+    darkest: { known: false, reason: 'inventory_unavailable' } };
+  return { known: true, ...(parcial ? { partial: true } : {}), checkedAt: at, steamRunning: gameKnown.some(game => game.steam), games,
     darkest: { known: true, running: !!darkest, active: !!darkest?.active, processKey: darkest?.processKey || null,
       installed: !!darkest || gameInventory.games.some(game => game.appId === '262060'), executable: !!darkest, verified: !!darkest,
       reason: rejectedDarkest && !darkest ? 'installation_not_verified' : null, checkedAt: at } };
@@ -292,6 +306,7 @@ function detect(opts = {}) {
     if (opts.lol) result.lol = isLol(hwnd);
     if (opts.percepcao) result.categoria = categoriaApp(exeName(hwnd));
   }
+  if (opts.lolCliente) { try { result.lolCliente = lolClienteAberto(); } catch { result.lolCliente = null; } }
   result.spotify = opts.spotify ? spotifyTitle(opts.spotifyExe || 'Spotify.exe') : null;
   if (opts.darkest || opts.games) {
     try { result.games = detectGames(); result.darkest = opts.darkest ? result.games.darkest : null; if (opts.percepcao && result.games.games?.some(game => game.active)) result.categoria = 'jogo'; }
@@ -329,7 +344,7 @@ function detectFullscreen() {
   } finally { if (previousDpi) api.SetThreadDpiAwarenessContext(previousDpi); }
 }
 
-module.exports = { musicaDaJanela, categoriaApp };
+module.exports = { LOL_CLIENTE, musicaDaJanela, categoriaApp };
 
 if (process.parentPort) process.parentPort.on('message', async (e) => {
   const msg = e.data || {};

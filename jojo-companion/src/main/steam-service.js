@@ -31,7 +31,7 @@ export function createSteamService({ getDetector, notify = () => {}, scan = scan
     diagnostics: diagnostics(),
     games: (inventory?.games || []).map(game => {
       const process = sample?.games?.find(p => p.appId === game.appId && p.active) || sample?.games?.find(p => p.appId === game.appId);
-      return { appId: game.appId, name: game.name, state: reason || !sample || sample.known === false ? 'unknown' : process?.active ? 'active' : process ? 'background' : 'installed' };
+      return { appId: game.appId, name: game.name, state: !sample || sample.known === false ? 'unknown' : process?.active ? 'active' : process ? 'background' : 'installed' };
     }),
   });
   async function refresh() {

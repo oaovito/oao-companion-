@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 0.49.1 — 2026-12-06
+
+### Novidades
+- Todo jogo instalado pela Steam conta agora, não só o jogo de masmorra: Blasphemous e qualquer outro rendem
+  tempo ativo, XP e JOJOcoins pela mesma regra (sessão válida depois de 1 minuto, só em primeiro plano e sem
+  inatividade prolongada), com teto diário próprio, e cumprem a missão diária de jogo da Steam. A Central mostra
+  o card "Outros jogos da Steam" com o jogo aberto, as sessões, os minutos e o XP.
+- Ao abrir o client do League of Legends, o JoJo se despede do jeito dele (até no modo foco) e fecha por completo,
+  para não pesar no desempenho do jogo. Ele volta sozinho quando o League of Legends fecha.
+
+### Correções
+- O JoJo aparecia dentro de um retângulo preto em vez de ficar solto na área de trabalho desde a 0.49.0: o modo
+  escuro pintava o fundo da janela transparente dele. A janela do JoJo nunca recebe cor de fundo.
+- Um único arquivo da Steam travado ou ilegível (por exemplo durante uma atualização) pausava a contagem de
+  todos os jogos. Os jogos lidos e conferidos continuam contando.
+
+### Como testar
+- Com o modo escuro ligado, conferir que o JoJo fica sem fundo nenhum sobre a área de trabalho.
+- Abrir Blasphemous (ou outro jogo da Steam) em primeiro plano por mais de 1 minuto e conferir o card
+  "Outros jogos da Steam" em Steam e jogos.
+- Abrir o client do League of Legends: o JoJo faz a cena e fecha; fechar o League of Legends e esperar ele voltar.
+
 ## 0.49.0 — 2026-12-02
 
 ### Novidades

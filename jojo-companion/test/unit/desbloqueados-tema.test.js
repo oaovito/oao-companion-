@@ -47,8 +47,14 @@ test('modo escuro: padrão, validado, e cada janela troca na hora (o overlay nã
   await app.ev['dom-ready'](); await ov.ev['dom-ready']();
   assert.deepEqual(app.css, ['CSS']); assert.equal(app.bg, FUNDO.escuro);
   assert.deepEqual(ov.css, [], 'overlay transparente fica como está');
+  assert.equal(ov.bg, null, 'overlay transparente nunca ganha fundo nativo');
+  // Na vida real o evento chega dentro do construtor, sem URL ainda; a marca vem logo depois.
+  const ov2 = mk(''); t.registrar(ov2); ov2.__jojoTransparente = true;
+  await Promise.resolve(); await ov2.ev['dom-ready']();
+  assert.equal(ov2.bg, null, 'sem fundo escuro atrás do JoJo (relato 06/12)');
   tema = 'claro'; await t.aplicarTodas();
   assert.equal(app.removido, 'k1'); assert.equal(app.bg, FUNDO.claro); assert.equal(nt.themeSource, 'light');
+  assert.equal(ov2.bg, null, 'trocar o tema também não pinta o JoJo'); assert.equal(ov.bg, null);
   const css = read('src/renderer/shared/tema-escuro.css');
   assert.match(css, /color-scheme: dark/);
   assert.match(css, /--bg: #/);

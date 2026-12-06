@@ -21,7 +21,7 @@ export const LOJA_LIMITES = Object.freeze({
 
 // Fator de conversão por fonte (XP nominal → JOJOcoins). Fontes com tetos diários altos
 // (cuidados, tarefas, masmorra) rendem menos por ponto para equilibrar com a conversa.
-export const FATOR_FONTE = Object.freeze({ interaction: 1, bonus: 1, feeding: 0.5, cleanup: 0.5, care: 0.5, todo: 0.3, darkest: 0.3 });
+export const FATOR_FONTE = Object.freeze({ interaction: 1, bonus: 1, feeding: 0.5, cleanup: 0.5, care: 0.5, todo: 0.3, darkest: 0.3, steam: 0.3 });
 
 // Requisitos legítimos de nível por faixa (o nível é do personagem; o direito de uso é da compra).
 export const NIVEL_MINIMO = Object.freeze({ acessivel: 1, comum: 1, incomum: 1, raro: 3, epico: 8, lendario: 15, extraordinario: 25 });

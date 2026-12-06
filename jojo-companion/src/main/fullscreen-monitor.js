@@ -114,7 +114,7 @@ export function createFullscreenDetector(log = () => {}) {
     invalidate() { samples.invalidate(); state.last = null; },
     async detect(toDip, displays, opts = {}) {
       const ticket = samples.begin();
-      const unknown = () => ({ fullscreenIds: [], instagram: false, lol: false, spotify: null, darkest: { known: false, reason: 'detector_unavailable' }, games: { known: false, reason: 'detector_unavailable', checkedAt: Date.now() } });
+      const unknown = () => ({ fullscreenIds: [], instagram: false, lol: false, lolCliente: null, spotify: null, darkest: { known: false, reason: 'detector_unavailable' }, games: { known: false, reason: 'detector_unavailable', checkedAt: Date.now() } });
       if (!state.available || !state.child || !state.ready) return unknown();
       let result;
       try {
@@ -126,7 +126,7 @@ export function createFullscreenDetector(log = () => {}) {
         if (++state.timeouts >= 2) { state.timeouts = 0; state.child?.kill(); }
         throw error;
       }
-      const extra = { instagram: !!result.instagram, lol: !!result.lol, spotify: result.spotify || null, categoria: result.categoria || null, darkest: result.darkest || null, games: result.games || null };
+      const extra = { instagram: !!result.instagram, lol: !!result.lol, lolCliente: result.lolCliente ?? null, spotify: result.spotify || null, categoria: result.categoria || null, darkest: result.darkest || null, games: result.games || null };
       // MonitorFromWindow escolhe a maior interseção: a janela pode cobrir outro
       // monitor menor por inteiro sem cobrir aquele escolhido pelo Windows.
       const occupied = fullscreenPolicy.coveredDisplayIds(result.janela, opts.displayPixels);

@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { criarPresenca, alvoDoApp, garantirAtalho } from '../../src/main/presenca.js';
 
 const require = createRequire(import.meta.url);
-const { decidir } = require('../../src/main/vigia.cjs');
+const { decidir, lolAberto, esperarLol } = require('../../src/main/vigia.cjs');
 
 test('vigia decide: bandeja/desligamento não reabre; crash reabre; atualização confere; laço de crash desiste', () => {
   assert.equal(decidir({ pid: 7, marcador: { pid: 7, motivo: 'manual' } }), 'nada');
@@ -41,4 +41,17 @@ test('atalho na área de trabalho: só no Windows empacotado; cria e não recria
   assert.match(chamadas[0][0], /JoJo Companion\.lnk$/);
   const shell2 = { readShortcutLink: () => ({ target: 'd:\\jojocompanion.exe' }), writeShortcutLink: () => assert.fail('não devia regravar') };
   assert.equal(garantirAtalho({ app, shell: shell2, log, env: { PORTABLE_EXECUTABLE_FILE: 'D:\\JoJoCompanion.exe' }, platform: 'win32' }), true);
+});
+
+test('vigia: JoJo fechado pelo client do LoL volta só quando o LoL fecha de vez', async () => {
+  assert.equal(decidir({ pid: 7, marcador: { pid: 7, motivo: 'lol' } }), 'esperarLol');
+  assert.ok(lolAberto('"LeagueClientUx.exe","123","Console","1","200.000 K"\r\n'));
+  assert.ok(lolAberto('"explorer.exe","1"\r\n"League of Legends.exe","9"'));
+  assert.ok(!lolAberto('"RiotClientServices.exe","5"\r\n"explorer.exe","1"'));
+  const saidas = ['"LeagueClient.exe","1"', null, '"explorer.exe","1"', '"League of Legends.exe","2"', '"explorer.exe","1"', '"explorer.exe","1"'];
+  let abriu = 0, vistos = 0;
+  await new Promise((resolve) => {
+    esperarLol((cb) => { vistos++; const out = saidas.length ? saidas.shift() : '"explorer.exe","1"'; cb(out); }, () => { abriu++; resolve(); }, 5);
+  });
+  assert.equal(abriu, 1); assert.equal(vistos, 6, 'falha e reabertura do jogo zeram a contagem');
 });

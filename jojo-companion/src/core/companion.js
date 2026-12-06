@@ -3204,7 +3204,7 @@ export class Companion {
    * Volta (emburrado) quando ela fica 20 s fora do LoL. Nunca mexe no jogo.
    */
   _onLol(lol, now) {
-    if (this.work) return; // Modo Trabalho: nenhuma reação
+    if (this.work || this.lolCliente) return; // Modo Trabalho: nenhuma reação; client do LoL: a areia cuida
     if (lol) this.lolSeenAt = now;
     if (lol && !this.lolHidden && !this.lolLeaving && this.started && !this.userHidden) {
       this.lolLeaving = true;
@@ -5079,9 +5079,20 @@ export class Companion {
    * cheia, arrastar, clique) corta na hora e o desenho solta tudo. `depois` fala no fim.
    * Devolve { ok, motivo: 'agora' | 'semana', dias }.
    */
-  areiaNaPraia({ now = this.clock.now(), date = this.dateNow(), depois = null, soPraVoce = false } = {}) {
-    if (!this.areiaPodeAgora()) return { ok: false, motivo: 'agora' };
+  areiaNaPraia({ now = this.clock.now(), date = this.dateNow(), depois = null, soPraVoce = false, lol = false } = {}) {
+    if (!this.areiaPodeAgora({ lol })) return { ok: false, motivo: 'agora' };
     const st = this.progress.st;
+    if (lol) {
+      // Client do LoL (0.49.1): vale até no foco, fora da cota semanal e sem fala; depois ele fecha.
+      if (this.lolHidden || this.lolLeaving) { this.lolHidden = false; this.lolLeaving = false; this._showAgain(); }
+      if (this.interaction) this.exitInteraction('lol');
+      this.mover?.stop?.();
+      if (!this.behavior.request('areia', { now, force: true })) return { ok: false, motivo: 'agora' };
+      st.areia = { ...(st.areia || {}), lol: (st.areia?.lol || 0) + 1 };
+      this.progress.save(st);
+      this.hideBubble?.();
+      return { ok: true };
+    }
     // "Cu de areia" (pedido do João, 01/12/2026): dela, de propósito; não espera nem gasta a vez da semana.
     const dias = soPraVoce ? 0 : this._esperaSemanal(st.areia?.ultimaVez, date);
     if (dias) return { ok: false, motivo: 'semana', dias };
@@ -5110,8 +5121,24 @@ export class Companion {
   }
 
   /** Dá para assistir agora? (mesmas regras do Êxtase Anabólico). */
-  areiaPodeAgora() {
+  areiaPodeAgora({ lol = false } = {}) {
+    if (lol) return !!this.started && !this.work && !this.fullscreenHidden && !this.fullscreenIds?.length && !this.userHidden && !this.paused && !this.ghost;
     return !!this.started && !this.work && !this.focus && !this.game && !this.fullscreenHidden && !this.fullscreenIds?.length && !this.lolHidden && !this.userHidden && !this.paused && !this.ghost;
+  }
+
+  /**
+   * Client do League of Legends aberto (pedido do João, 06/12/2026): cu de areia mesmo no modo foco
+   * e depois o JoJo fecha por completo, para não pesar no desempenho dentro do jogo. Quem reabre é o
+   * vigia, quando o LoL fecha (src/main/vigia.cjs). Modo Trabalho, tela cheia ou JoJo escondido por
+   * ela: fecha sem a cena. Devolve true se a cena começou.
+   */
+  lolClienteAbriu(fechar) {
+    if (this.lolCliente) return false;
+    this.lolCliente = true;
+    const r = this.areiaNaPraia({ lol: true });
+    this.log?.('info', `Client do League of Legends aberto: ${r.ok ? 'cu de areia e ' : ''}JoJo fecha por completo.`);
+    this.clock.setTimeout(() => { try { fechar?.(); } catch { /* o processo principal registra */ } }, r.ok ? AREIA_MS + 600 : 300);
+    return r.ok;
   }
 
   /** A areia já pode tocar (passou uma semana desde a última)? Usado pelos eventos secretos. */

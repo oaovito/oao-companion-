@@ -39,6 +39,7 @@ import { createLocalizacaoService } from './localizacao-service.js';
 import { AtomicState } from '../core/atomic-state.js';
 import { createTodoService } from './todo-service.js';
 import { createDarkestService } from './darkest-service.js';
+import { createSteamJogosService } from './steam-jogos-service.js';
 import { createCalendarLinkService, readCalendarFeed } from './calendar-link-service.js';
 import { AnimeCalendario } from '../core/anime-calendario.js';
 import { createLivingService } from './living-service.js';
@@ -419,6 +420,7 @@ function main() {
         abrirTarefas,
         darkest: darkestService?.model.snapshot() || null,
         steam: steamService?.snapshot() || null,
+        steamJogos: steamJogosService?.snapshot() || null,
         needs: needsService?.snapshot() || null,
         focusApps: focusApps?.snapshot() || null,
         livingScenes: livingService?.list() || [],
@@ -444,7 +446,7 @@ function main() {
     let focusApps = null;
     let discordGuard = null;
     let livingService = null;
-    let steamService = null;
+    let steamService = null, steamJogosService = null;
     let abrirCuidados = 0;
     let abrirAventura = 0;
     let rpgService = null;
@@ -557,7 +559,7 @@ function main() {
     app.on('will-quit', () => calendarLinks.dispose());
     todoService = createTodoService({ userData, root: ROOT, icon: appIcon, companion, fromApp, fromSettings, appWin, settingsWin, log });
     darkestService = createDarkestService({ userData, content: readJSON('assets/catalog/darkest-dungeon.json'), companion, store, log,
-      notify: () => { appWin.send('app:darkest-update', { darkest: darkestService?.model.snapshot(), colecao: companion.progress.snapshot(new Date()), foco: !!companion.focus, trabalho: !!companion.work }); } });
+      notify: () => { appWin.send('app:darkest-update', { darkest: darkestService?.model.snapshot(), steamJogos: steamJogosService?.snapshot() || null, colecao: companion.progress.snapshot(new Date()), foco: !!companion.focus, trabalho: !!companion.work }); } });
     needsService = createNeedsService({ userData, companion, store, foods: assets.foods, balance: readJSON('assets/catalog/needs-balance.json'), ipcMain, fromApp, fromOverlay, log,
       notify: () => { if (needsService) appWin.send('app:needs-update', { needs: needsService.snapshot(), colecao: companion.progress.snapshot(new Date()), foco: !!companion.focus, trabalho: !!companion.work }); } });
     app.on('will-quit', () => needsService.close());
@@ -631,9 +633,13 @@ function main() {
       refreshContext: () => sampleEnvironment(true), hasAnimation: name => !!assets.animations.animations[name],
       rendererReady: () => overlay.alive && overlay.ready, confirmAnimation: name => overlay.confirmAnimation(name) });
     steamService = createSteamService({ extraRoots: TEST && process.env.JOJO_TEST_STEAM_ROOT ? [process.env.JOJO_TEST_STEAM_ROOT] : [], getDetector: () => { if (!fullscreen) startFullscreenWatch(); return fullscreen; }, notify: data => appWin.send('app:steam-update', data) });
+    // Outros jogos da Steam (0.49.1): tempo ativo e XP como o Darkest, com registro e teto próprios.
+    steamJogosService = createSteamJogosService({ userData, balance: readJSON('assets/catalog/darkest-dungeon.json').balance, companion, store, log,
+      nomeDoJogo: appId => steamService?.snapshot().games.find(g => g.appId === appId)?.name || null,
+      notify: () => { appWin.send('app:darkest-update', { darkest: darkestService?.model.snapshot(), steamJogos: steamJogosService?.snapshot() || null, colecao: companion.progress.snapshot(new Date()), foco: !!companion.focus, trabalho: !!companion.work }); } });
     // Antes de fechar as janelas: o X do painel apenas oculta, mas nunca pode vetar app.quit.
     app.on('before-quit', () => todoService.close());
-    app.on('will-quit', () => { darkestService.close(); livingService.dispose(); steamService.dispose(); });
+    app.on('will-quit', () => { darkestService.close(); steamJogosService.close(); livingService.dispose(); steamService.dispose(); });
     ipcMain.handle('settings:get', (e) => (fromSettings(e) ? settingsInfo() : null));
     ipcMain.handle('settings:set', (e, patch) => {
       if (!fromSettings(e) || !patch || typeof patch !== 'object') return settingsInfo();
@@ -793,6 +799,7 @@ function main() {
       environmentEpoch++; fullscreen?.invalidate();
       companion.setFullscreenDisplays([]);
       darkestService.observe({ known: false, reason: 'detector_unavailable' }, powerMonitor.getSystemIdleTime());
+      steamJogosService?.observe(null, powerMonitor.getSystemIdleTime());
       steamService?.observe(null);
     }
     async function sampleEnvironment(fresh = false) {
@@ -806,12 +813,14 @@ function main() {
           const s = store.get();
           const res = await fullscreen.detect(r => screen.screenToDipRect(null, r), screen.getAllDisplays(), {
             instagram: personality.get().instagram.ativo, lol: s.lolBronca, spotify: s.spotifyReacoes,
-            percepcao: s.percepcaoTela, darkest: s.darkestAtivo, games: true, spotifyExe: TEST ? process.env.JOJO_SPOTIFY_EXE : undefined,
+            percepcao: s.percepcaoTela, darkest: s.darkestAtivo, games: true, lolCliente: true, spotifyExe: TEST ? process.env.JOJO_SPOTIFY_EXE : undefined,
             displayPixels: screen.getAllDisplays().map(d => ({ id: d.id, bounds: screen.dipToScreenRect(null, d.bounds) })),
           });
           if (epoch !== environmentEpoch || companion.suspended) return;
           companion.setFullscreenDisplays(res.fullscreenIds);
-          todoService.guard(); darkestService.observe(res.darkest, powerMonitor.getSystemIdleTime()); steamService?.observe(res.games);
+          todoService.guard(); darkestService.observe(res.darkest, powerMonitor.getSystemIdleTime()); steamService?.observe(res.games); steamJogosService?.observe(res.games, powerMonitor.getSystemIdleTime());
+          // Client do LoL aberto (0.49.1): cu de areia e o JoJo fecha; o vigia reabre quando o LoL fecha.
+          if (res.lolCliente === true) companion.lolClienteAbriu(() => quit('lol'));
           companion.onForeground({ instagram: personality.get().instagram.ativo && res.instagram, lol: s.lolBronca && res.lol });
           companion.onSpotify(s.spotifyReacoes ? res.spotify : null); companion.onAppCategoria(s.percepcaoTela ? res.categoria : null);
         } catch {

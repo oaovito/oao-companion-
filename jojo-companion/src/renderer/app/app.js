@@ -413,7 +413,12 @@ function renderDarkest() {
   const gameStates = { active: 'em primeiro plano', background: 'em execução, segundo plano', installed: 'instalado, sem execução confirmada', unknown: 'execução desconhecida' };
   const list = el('ul'); for (const game of s?.games || []) list.append(el('li', null, `${game.name}: ${gameStates[game.state]}`));
   steam.append(list);
-  $('darkest').replaceChildren(steam, status, numbers, achievement, rules);
+  // Outros jogos da Steam (0.49.1): mesmo registro honesto, contagem própria.
+  const outros = el('div', 'card'); const j = st.steamJogos;
+  outros.append(el('h2', null, `Outros jogos da Steam: ${!j ? 'aguardando detector' : j.detection?.known === false ? 'detecção indisponível — tempo pausado' : j.active ? `${j.jogo} em primeiro plano` : j.running ? `${j.jogo} em segundo plano — tempo pausado` : 'nenhum aberto'}`));
+  if (j) for (const line of [`${j.sessions} sessões válidas · ${j.days} dias distintos`, `${Math.floor(j.todayMs / 60000)} min ativos hoje · ${Math.floor(j.activeMs / 60000)} min no total`, `+${xpVisivel(j.xpToday)}/${xpVisivel(j.cap)} XP hoje · ${xpVisivel(j.xpTotal)} XP no total`]) outros.append(el('p', null, line));
+  outros.append(el('p', 'muted', 'Qualquer jogo instalado pela Steam conta: sessão válida após 1 minuto ativo, só em primeiro plano e sem inatividade prolongada. Teto diário separado do jogo de masmorra.'));
+  $('darkest').replaceChildren(steam, outros, status, numbers, achievement, rules);
 }
 $('darkestBtn').addEventListener('click', async () => {
   showingCuidados = false; showingAventura = false;
@@ -421,7 +426,7 @@ $('darkestBtn').addEventListener('click', async () => {
   render(await api.state());
 });
 api.onDarkestUpdate(s => {
-  if (st) { st.foco = s.foco; st.trabalho = s.trabalho; st.darkest = s.darkest; st.colecao = { ...st.colecao, ...s.colecao }; }
+  if (st) { st.foco = s.foco; st.trabalho = s.trabalho; st.darkest = s.darkest; if (s.steamJogos) st.steamJogos = s.steamJogos; st.colecao = { ...st.colecao, ...s.colecao }; }
   renderDarkest(); xpView.render(s.colecao, { quiet: s.trabalho || s.foco });
 });
 api.onSteamUpdate(s => { if (st) st.steam = s; renderDarkest(); });

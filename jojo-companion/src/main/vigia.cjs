@@ -5,7 +5,7 @@
 // Uso: node vigia.cjs <config.json>
 'use strict';
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 
 const cfg = require.main === module ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : {};
 const intervalo = cfg.intervaloMs || 1000;
@@ -43,9 +43,26 @@ function decidir({ marcador, pid, historico = [], agora = Date.now(), limite = 3
   const m = marcador && marcador.pid === pid ? marcador.motivo : null;
   if (m === 'manual' || m === 'desligamento') return 'nada';
   if (m === 'atualizacao') return 'conferir';
+  if (m === 'lol') return 'esperarLol';
   const recentes = historico.filter((t) => agora - t < janelaMs);
   if (recentes.length >= limite) return 'desistir';
   return 'reabrir';
+}
+
+// Client do League of Legends (0.49.1): o JoJo fechou por completo para não pesar no jogo.
+// Volta sozinho quando nenhum processo do LoL estiver aberto em duas conferências seguidas.
+const LOL = /^"(leagueclient|leagueclientux|leagueclientuxrender|league of legends)\.exe"/im;
+function lolAberto(saidaTasklist) {
+  return LOL.test(String(saidaTasklist || ''));
+}
+function esperarLol(conferir = (cb) => execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => cb(err ? null : out)), aoFechar = () => abrirDepois(cfg.esperaReabrirMs ?? 1500), intervaloMs = cfg.intervaloLolMs || 10000) {
+  let livres = 0;
+  const t = setInterval(() => conferir((out) => {
+    if (out == null) return; // falhou: tenta na próxima, nunca reabre no escuro
+    livres = lolAberto(out) ? 0 : livres + 1;
+    if (livres >= 2) { clearInterval(t); aoFechar(); }
+  }), intervaloMs);
+  return t;
 }
 
 // Abre o alvo depois de `esperaMs` e sai NA HORA: no Windows quem espera é o cmd, para
@@ -76,6 +93,8 @@ function aoSumir() {
       /* ignora */
     }
     abrirDepois(cfg.esperaReabrirMs ?? 1500);
+  } else if (acao === 'esperarLol') {
+    esperarLol();
   } else if (acao === 'conferir') {
     // A troca reabre sozinha; se não reabriu, abre. Se já estiver aberto, a cópia
     // nova vê a instância única e fecha calada (--vigia).
@@ -93,4 +112,4 @@ if (require.main === module) {
   }, intervalo);
 }
 
-module.exports = { decidir };
+module.exports = { decidir, lolAberto, esperarLol };

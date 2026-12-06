@@ -13,9 +13,11 @@ export function validateDarkest(s) {
   return state;
 }
 export class DarkestDungeon {
-  constructor({ state, balance = DD_BALANCE, lines = [], save = () => {}, award = () => ({ pending: true }), now = () => Date.now(), monotonic = () => performance.now(), rng = Math.random, zone = () => 'local', changed = () => {} } = {}) {
+  // prefixo/fonte/nomeJogo: o mesmo registro honesto serve aos outros jogos da Steam (0.49.1),
+  // com ids `steam:` e fonte `steam`, sem misturar com o Darkest Dungeon.
+  constructor({ state, balance = DD_BALANCE, lines = [], save = () => {}, award = () => ({ pending: true }), now = () => Date.now(), monotonic = () => performance.now(), rng = Math.random, zone = () => 'local', changed = () => {}, prefixo = 'darkest', fonte = 'darkest', nomeJogo = () => 'Darkest Dungeon' } = {}) {
     this.st = state ? validateDarkest(state) : emptyDarkest(); this.balance = { ...DD_BALANCE, ...balance };
-    Object.assign(this, { lines, save, award, now, monotonic, rng, zone, changed });
+    Object.assign(this, { lines, save, award, now, monotonic, rng, zone, changed, prefixo, fonte, nomeJogo });
     this.sample = null; this.running = false; this.active = false; this.drain();
     this.lastSavedAt = this.monotonic();
   }
@@ -43,7 +45,7 @@ export class DarkestDungeon {
     const d = this.daily(day); if (d.rewarded.includes(id) || (this.st.highDay && day < this.st.highDay)) return;
     d.rewarded.push(id); amount = Math.max(0, Math.min(amount, this.balance.dailyCap - d.xp));
     if (!amount) return; d.xp += amount; this.queueVisual('ddXp');
-    this.st.outbox.push({ id: `darkest:${id}`, amount, day, label, source: 'darkest' });
+    this.st.outbox.push({ id: `${this.prefixo}:${id}`, amount, day, label, source: this.fonte });
   }
   drain() {
     while (this.st.outbox.length) {
@@ -81,7 +83,7 @@ export class DarkestDungeon {
       session.activeMs += delta; d.activeMs += delta; this.st.activeMs += delta;
       if (!session.valid && session.activeMs >= this.balance.validSeconds * 1000) {
         session.valid = true; this.st.sessions++; d.sessions++;
-        if (d.starts < this.balance.maxStartsPerDay) { d.starts++; this.reward(`${session.key}:start`, this.balance.start, day, 'Sessão válida de Darkest Dungeon'); }
+        if (d.starts < this.balance.maxStartsPerDay) { d.starts++; this.reward(`${session.key}:start`, this.balance.start, day, `Sessão válida de ${this.nomeJogo()}`); }
       }
       if (session.valid && d.activeMs >= this.balance.validSeconds * 1000 && !d.valid && day >= this.st.highDay) {
         d.valid = true; if (!this.st.days.includes(day)) this.st.days.push(day);
@@ -90,7 +92,7 @@ export class DarkestDungeon {
       }
       for (const [minutes, xp] of this.balance.milestones) {
         if (session.valid && session.activeMs >= minutes * 60000 && !session.milestones.includes(minutes)) {
-          session.milestones.push(minutes); this.reward(`${session.key}:minute:${minutes}`, xp, day, `${minutes} minutos ativos de Darkest Dungeon`);
+          session.milestones.push(minutes); this.reward(`${session.key}:minute:${minutes}`, xp, day, `${minutes} minutos ativos de ${this.nomeJogo()}`);
         }
       }
     }, { defer: true });

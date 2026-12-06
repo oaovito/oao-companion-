@@ -96,6 +96,11 @@ test('overlay: sem foco, sempre por cima, click-through e sem erros no renderer'
       return Array.from(ctx.getImageData(0, 0, 1, 1).data);
     });
     assert.equal(corner[3], 0, 'canto da janela transparente');
+    // 0.49.1 (relato 06/12): o modo escuro pintava o fundo nativo da janela (#151b23) e o JoJo
+    // aparecia num retângulo preto. A janela do JoJo nunca recebe cor de fundo.
+    const fundo = await app.evaluate(() => ({ cor: globalThis.__jojo.overlay.win.getBackgroundColor(), marca: globalThis.__jojo.overlay.win.__jojoTransparente }));
+    assert.equal(fundo.marca, true);
+    assert.match(fundo.cor, /^#0{6}(0{2})?$/i, `fundo nativo transparente: ${fundo.cor}`);
     assert.deepEqual(errors, []);
   } finally {
     await quit(app);

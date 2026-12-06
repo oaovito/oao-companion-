@@ -33,7 +33,7 @@ export function eventosDaRecompensa(ev) {
   if (!ev || ev.duplicate || !ev.amount) return [];
   const a = ev.atividade;
   if (ev.source === 'todo') return ['tarefa'];
-  if (ev.source === 'darkest') return ['jogoSteam'];
+  if (ev.source === 'darkest' || ev.source === 'steam') return ['jogoSteam'];
   if (ev.source === 'feeding') return ['comida'];
   if (ev.source === 'cleanup') return ['limpeza'];
   if (ev.source === 'care') return ['cuidado'];

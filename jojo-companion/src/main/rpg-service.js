@@ -92,7 +92,7 @@ export function createRpgService({ userData, companion, needsService = null, ipc
     if (!r || r.duplicate || !r.amount || ['rpg', 'bonus'].includes(reward.source)) return;
     const xpBase = Number(reward.amount) || 0;
     if (reward.source === 'todo') return void evento('tarefa', 1, { xpBase });
-    if (reward.source === 'darkest') return void evento('jogo');
+    if (reward.source === 'darkest' || reward.source === 'steam') return void evento('jogo');
     if (reward.source !== 'interaction') return;
     const a = reward.atividade;
     if (a === 'gesto') evento('carinho');
