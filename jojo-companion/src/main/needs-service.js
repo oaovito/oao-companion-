@@ -72,9 +72,12 @@ export function createNeedsService({ userData, companion, store, foods, balance,
   /** O favorito secreto (Monster branco): animação própria, fala e recompensa; nada na interface entrega. */
   // A animação do favorito nunca se perde (relato de 29/11/2026: ela deu o branco e nada apareceu).
   // Se agora não dá (resposta do chat em andamento, desviando do cursor, outra fala, arrastando),
-  // ela fica guardada e toca assim que der, por até 15 min. Trabalho, foco e tela cheia esperam também.
+  // ela fica guardada e toca assim que der, por até 12 h. Trabalho, foco e tela cheia esperam também.
+  // Modo silencioso e conversa delicada não seguram a animação (relato de 06/12/2026: com o modo
+  // silencioso ligado o Êxtase nunca tocava): ela deu o branco agora, a reação é resposta, não puxa assunto.
   let favoritoPendente = null;
-  const podeFavorito = () => companion._canNag() && !companion.focus && !companion.game && !companion.fullscreenIds?.length && !companion.dragging && !['fleeing', 'hidden'].includes(companion.avoid.state);
+  const ESPERA_FAVORITO_MS = 12 * 3600e3;
+  const podeFavorito = () => companion.started && !companion.quitting && !companion.work && !companion.paused && !companion.userHidden && !companion.fullscreenHidden && !companion.suspended && !companion.ghost && !companion.lolHidden && !companion.focus && !companion.game && !companion.fullscreenIds?.length && !companion.dragging && !['fleeing', 'hidden'].includes(companion.avoid.state);
   function tocarFavorito(fala, { falar = true } = {}) {
     if (!podeFavorito() || !companion.playCatalog(ANIM_FAVORITO_ID, { source: 'pedido', speak: false })) return false;
     companion.effect = null;
@@ -95,7 +98,7 @@ export function createNeedsService({ userData, companion, store, foods, balance,
     // Pelo chat a fala vai na resposta; a animação toca logo depois da resposta sair.
     if (viaChat || !tocarFavorito(r.fala)) {
       const nova = !favoritoPendente;
-      favoritoPendente = { fala: r.fala, falar: !viaChat, ate: companion.clock.now() + 15 * 60000 };
+      favoritoPendente = { fala: r.fala, falar: !viaChat, ate: companion.clock.now() + ESPERA_FAVORITO_MS };
       if (nova) companion.clock.setTimeout(tentarFavoritoPendente, viaChat ? 600 : 2000);
     }
     return r;

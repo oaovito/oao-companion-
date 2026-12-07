@@ -250,7 +250,7 @@ export function itensMonster() {
   const a = ANIM_FAVORITO, Lx = linha(a.dur);
   const faixas = a.faixas(Lx);
   return [{ id: a.id, nome: `Monster: ${a.nome}`, categoria: 'monster', listas: {}, gatilho: { monster: ['favorito'] }, duracao: Math.round(a.dur * 1000), loop: false, entrada: 200, frequencia: 'raro', estatico: 0.62,
-    receita: { ...a.receita, fx: a.fx }, faixas, fxLeve: ['brilho'], monster: true }];
+    receita: { ...a.receita, fx: a.fx }, faixas, fxLeve: ['brilho'], monster: true, protegida: true }];
 }
 export const ANIM_FAVORITO_ID = ANIM_FAVORITO.id;
 

@@ -1286,9 +1286,13 @@ export class Companion {
     this.hideBubble();
     if (this.onInteractionChange) this.onInteractionChange(false);
     if (!this.quitting) {
+      // Animação protegida (o Êxtase do Monster branco): fechar a conversa não corta no meio
+      // (relato de 06/12/2026: ela dava o branco pela conversa, fechava e a animação sumia).
+      const protegida = this.behavior.state === 'act' && this.ambientItem?.protegida && reason !== 'quit' && reason !== 'hidden' && reason !== 'suspend';
       if (this.paused) this.behavior.request('paused', { now, force: true });
-      else this.behavior.request('idle', { now, force: true });
-      if (reason !== 'quit' && reason !== 'hidden' && reason !== 'suspend') this.sayCategory('interactExit', { force: true });
+      else if (!protegida) this.behavior.request('idle', { now, force: true });
+      // Com a protegida tocando, a fala de saída fica sem (ela puxaria uma reação por cima).
+      if (!protegida && reason !== 'quit' && reason !== 'hidden' && reason !== 'suspend') this.sayCategory('interactExit', { force: true });
     }
     this._savePosition();
     this.log('info', `Modo de interação encerrado (${reason})`);

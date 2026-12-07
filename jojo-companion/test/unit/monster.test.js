@@ -185,3 +185,39 @@ test('conversa: dar comida/bebida do cardápio pelo nome, sem pegar frase que n�
   for (const [t, id] of Object.entries(casos)) assert.equal(comidaDoTexto(t, foods)?.id, id, t);
   for (const t of ['toma vergonha na cara', 'vai tomar no cu', 'e se eu comer um docinho?', 'eu bebi água', 'come uma banana e um sushi e um bolo e um pudim']) assert.equal(comidaDoTexto(t, foods), null, t);
 });
+
+// Relato de 06/12/2026 (0.49.1): ela dá o branco e a animação não acontece.
+test('monster: com o modo silencioso ligado o Êxtase toca do mesmo jeito', (t) => {
+  const { e, service } = servicoMonster(t);
+  e.store.update({ quietMode: true });
+  service.model.st.hunger = 60;
+  assert.equal(service.feed(FAVORITO).fed, true);
+  for (let i = 0; i < 10 && !tocandoFavorito(e); i++) e.clock.advance(500);
+  assert.ok(tocandoFavorito(e), `modo silencioso: ${e.companion.behavior.anim}`);
+});
+
+test('monster: fechar a conversa logo depois de dar o branco não corta o Êxtase', async (t) => {
+  const { e, service } = servicoMonster(t);
+  e.companion.enterInteraction(); e.companion.setChatOpen(true);
+  service.model.st.hunger = 60;
+  await chatAdv(e, 'toma um monster branco');
+  for (let i = 0; i < 20 && !tocandoFavorito(e); i++) e.clock.advance(300);
+  assert.ok(tocandoFavorito(e));
+  e.clock.advance(1000);
+  e.companion.exitInteraction('user');
+  assert.ok(tocandoFavorito(e), `fechou a conversa e a animação continuou: ${e.companion.behavior.anim}`);
+  for (let i = 0; i < 40; i++) e.clock.advance(100);
+  assert.ok(tocandoFavorito(e), 'segue até o fim');
+});
+
+test('monster: dado no modo Trabalho, o Êxtase espera o trabalho acabar (mesmo depois de 15 min)', (t) => {
+  const { e, service } = servicoMonster(t);
+  e.companion.work = { desde: e.clock.now() };
+  service.model.st.hunger = 60;
+  assert.equal(service.feed(FAVORITO).fed, true);
+  for (let i = 0; i < 60; i++) e.clock.advance(30000);
+  assert.equal(tocandoFavorito(e), false, 'no trabalho não aparece');
+  e.companion.work = null;
+  for (let i = 0; i < 10 && !tocandoFavorito(e); i++) e.clock.advance(500);
+  assert.ok(tocandoFavorito(e), `depois do trabalho: ${e.companion.behavior.anim}`);
+});

@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 0.49.2 — 2026-12-07
+
+### Correções
+- Animações especiais de itens do cardápio deixavam de aparecer: fechar a conversa (Esc ou clicar fora) logo
+  depois de dar o item cortava a animação no começo, e com o modo silencioso ligado ela nunca tocava. Agora a
+  animação vai até o fim mesmo fechando a conversa e toca com o modo silencioso. Dado no modo Trabalho, no foco
+  ou com tela cheia, o item guarda a animação por até 12 horas e ela toca quando o JoJo volta.
+
+### Como testar
+- Dar um item do cardápio pela conversa e fechar a conversa logo em seguida: a animação continua até o fim.
+- Ligar o modo silencioso e dar um item pela Central: a animação aparece.
+
 ## 0.49.1 — 2026-12-06
 
 ### Novidades
