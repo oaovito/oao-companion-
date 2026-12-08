@@ -39,7 +39,6 @@ import { weatherRequest } from './weather.js';
 import { Reminders, parseReminderRequest, parseReminderCommand } from './reminders.js';
 import { situacaoSaude } from './saude.js';
 import { parseAgendarNatural, parseAgendarComando, parseQuando, descreverQuando, buscarContatos, numeroParaJid } from './whatsapp.js';
-import { pedidoTesteInternet } from './internet-diag.js';
 import { WA_MOTIVOS_CONEXAO } from './whatsapp-conexao.js';
 import { formatarNumero, numeroDoJid, descreverDestino } from './whatsapp-contatos.js';
 import { Notes, parseNoteRequest, parseNoteCommand } from './notes.js';
@@ -1434,9 +1433,6 @@ export class Companion {
     // /estudo, /revisar e /resumir também podem consultar o modelo local.
     if (cmd === 'estudo' || cmd === 'revisar' || cmd === 'resumir') {
       return { text: await this._studyAction(parseStudyCommand(cmd, String(text).replace(/^\s*\/\S+\s*/, ''))), command: cmd, conversationId: conv.id };
-    }
-    if (cmd === 'internet' || (!cmd && this.internetTestar && pedidoTesteInternet(text))) {
-      return cmd ? { text: this.internetPedido(), command: cmd, conversationId: conv.id } : { text: this.internetPedido(), intent: 'internet', conversationId: conv.id };
     }
     if (cmd) return this.runCommand(cmd, conv.id, text);
     // Com o acompanhamento conectado, as frases de anime vão para a conversa (_animeConversa).
@@ -4488,20 +4484,7 @@ export class Companion {
 
   // ------------------------------------------------- mensagens no WhatsApp
 
-  /** Fala sobre o WhatsApp: sempre na conversa; balão quando ele pode aparecer. */
-  /** Teste da internet (0.49.3): começa agora, o resultado chega depois na conversa e no balão. */
-  internetPedido() {
-    if (!this.internetTestar) return 'Teste de internet só no PC com o JoJo instalado.';
-    if (this.internetRodando) return 'Já tô testando. Calma, leva uns 40 segundos.';
-    this.internetRodando = true;
-    Promise.resolve(this.internetTestar())
-      .then((fala) => this.internetFalar(fala))
-      .catch((e) => { this.log('warn', `Teste da internet falhou: ${e.message}`); this.internetFalar('O teste da internet deu pau no meio. Pede de novo daqui a pouco.'); })
-      .finally(() => { this.internetRodando = false; });
-    return 'Bora ver essa internet. Leva uns 40 segundos: ping, DNS, Wi-Fi e velocidade. Não baixa nada pesado agora.';
-  }
-
-  /** Resultado do teste: fica na conversa "Internet" e aparece no balão quando puder. */
+  /** Resultado do teste da internet (0.49.3): fica na conversa "Internet" e aparece no balão quando puder. */
   internetFalar(text) {
     if (!text) return false;
     const conv = this.conversations.create({ id: 'internet', title: 'Internet', kind: 'reminder' });
@@ -4513,6 +4496,7 @@ export class Companion {
     return this.say(text, 'speech', { category: 'internet' });
   }
 
+  /** Fala sobre o WhatsApp: sempre na conversa; balão quando ele pode aparecer. */
   _waSay(text, { precisa = false } = {}) {
     if (!text) return '';
     const conv = this.conversations.create({ id: 'whatsapp', title: 'WhatsApp', kind: 'reminder' });
