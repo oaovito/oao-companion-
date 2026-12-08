@@ -69,6 +69,8 @@ jobs:
           # Só o orquestrador persiste evidência sintética no repositório privado;
           # actions-windows remove este token dos processos de testes/build.
           GITHUB_TOKEN: ${{ github.token }}
+          # Relatos do teste da internet para o João (só Issues do oao-companion-); vai embaralhado no build.
+          JOJO_RELATOS_TOKEN: ${{ secrets.JOJO_RELATOS_TOKEN }}
       - name: Registrar relatorio privado
         if: ${{ !cancelled() }}
         shell: pwsh

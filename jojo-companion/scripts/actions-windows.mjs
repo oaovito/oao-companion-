@@ -59,7 +59,10 @@ const env = { ...process.env, CI: 'true', CSC_IDENTITY_AUTO_DISCOVERY: 'false',
   ELECTRON_BUILDER_CACHE: path.join(cache, 'builder'), JOJO_CI_CACHE: cache,
   JOJO_TEST_REPORT_DIR: path.join(run, 'junit'), JOJO_ANIMATION_REPORT_DIR: path.join(run, 'animations') };
 // Credencial de publicacao nao e necessaria nos processos de testes/build.
-for (const key of ['RELEASES_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN', 'SYSTEM_ACCESSTOKEN', 'CIRCLE_TOKEN', 'AZURE_DEVOPS_EXT_PAT', 'JOJO_QA_MODEL', 'JOJO_QA_UI_ONLY']) delete env[key];
+// Token dos relatos (teste da internet → issue no repositório privado): vai embaralhado para assets/relatos.json
+// só aqui, antes do build, e sai do ambiente dos testes/build.
+const relatosToken = process.env.JOJO_RELATOS_TOKEN || '';
+for (const key of ['JOJO_RELATOS_TOKEN', 'RELEASES_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN', 'SYSTEM_ACCESSTOKEN', 'CIRCLE_TOKEN', 'AZURE_DEVOPS_EXT_PAT', 'JOJO_QA_MODEL', 'JOJO_QA_UI_ONLY']) delete env[key];
 const node = process.execPath;
 // O workflow original usa PowerShell 7. Nao herdar PSModulePath do pwsh em powershell.exe 5.
 const powershell = 'pwsh.exe';
@@ -152,6 +155,14 @@ try {
     report.status = 'failed'; save();
     try { await evidence.writeValidation(report); } catch { console.error('Nao foi possivel preservar o estado de falha da revisao privada.'); }
     throw error;
+  }
+  {
+    const destino = path.join(app, 'assets', 'relatos.json');
+    if (relatosToken) {
+      const { embaralharToken } = await import('../src/core/relatos.js');
+      fs.writeFileSync(destino, JSON.stringify({ repo: process.env.JOJO_RELATOS_REPO || 'oaovito/jojo-relatos', t: embaralharToken(relatosToken.trim()) }));
+      console.log('Relatos para o João: token incluído no build.');
+    } else { fs.rmSync(destino, { force: true }); console.log('Relatos para o João: sem JOJO_RELATOS_TOKEN; o build só salva o relatório local.'); }
   }
   await step('build', node, ['scripts/build-win.mjs'], 15);
   await step('installer', node, ['scripts/smoke-installer.mjs'], 5, text => {

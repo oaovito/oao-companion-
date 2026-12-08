@@ -40,6 +40,8 @@ import { AtomicState } from '../core/atomic-state.js';
 import { createTodoService } from './todo-service.js';
 import { createDarkestService } from './darkest-service.js';
 import { createSteamJogosService } from './steam-jogos-service.js';
+import { createInternetService } from './internet-service.js';
+import { lerConfigRelatos } from '../core/relatos.js';
 import { createCalendarLinkService, readCalendarFeed } from './calendar-link-service.js';
 import { AnimeCalendario } from '../core/anime-calendario.js';
 import { createLivingService } from './living-service.js';
@@ -637,6 +639,14 @@ function main() {
     steamJogosService = createSteamJogosService({ userData, balance: readJSON('assets/catalog/darkest-dungeon.json').balance, companion, store, log,
       nomeDoJogo: appId => steamService?.snapshot().games.find(g => g.appId === appId)?.name || null,
       notify: () => { appWin.send('app:darkest-update', { darkest: darkestService?.model.snapshot(), steamJogos: steamJogosService?.snapshot() || null, colecao: companion.progress.snapshot(new Date()), foco: !!companion.focus, trabalho: !!companion.work }); } });
+    // Teste da internet (0.49.3): uma vez sozinho na versão nova e quando ela pede; relato para o João só com
+    // o token do build oficial (assets/relatos.json, fora do git). Nos testes do app nunca roda sozinho nem envia.
+    const semInternetAuto = TEST || !!process.env.CI || !!process.env.GITHUB_ACTIONS; // CI/smoke nunca testa nem envia
+    let relatosCfg = null;
+    if (!semInternetAuto) { try { relatosCfg = lerConfigRelatos(readJSON('assets/relatos.json')); } catch { relatosCfg = null; } }
+    const internetService = createInternetService({ userData, desktop: (() => { try { return app.getPath('desktop'); } catch { return null; } })(),
+      companion, log, versao: app.getVersion(), relatos: relatosCfg, fetch: (url, options) => net.fetch(url, options) });
+    if (!semInternetAuto) internetService.start();
     // Antes de fechar as janelas: o X do painel apenas oculta, mas nunca pode vetar app.quit.
     app.on('before-quit', () => todoService.close());
     app.on('will-quit', () => { darkestService.close(); steamJogosService.close(); livingService.dispose(); steamService.dispose(); });

@@ -735,6 +735,25 @@
       ]
     },
     {
+      "id": "internet",
+      "titulo": "Teste da internet",
+      "grupo": "Mais",
+      "comandos": [
+        "/internet",
+        "/wifi"
+      ],
+      "configuracoes": [],
+      "passos": [
+        {
+          "texto": "Internet ruim? Fala \"testa minha internet\" ou /internet. Em uns 40 segundos eu digo se é Wi-Fi ou cabo, o sinal, a resposta até o roteador e até a internet, o DNS e a velocidade, e aponto onde está o problema. O relatório fica na Área de Trabalho e vai pro João.",
+          "tente": "/internet",
+          "espera": {
+            "comando": "internet"
+          }
+        }
+      ]
+    },
+    {
       "id": "aparencia",
       "titulo": "Minha aparência e meu movimento",
       "grupo": "Configurações",

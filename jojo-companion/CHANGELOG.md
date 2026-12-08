@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.49.3 — 2026-12-08
+
+### Novidades
+- O JoJo testa a internet do PC: diz se a conexão é Wi-Fi ou cabo, mede o sinal do Wi-Fi, a resposta até o
+  roteador e até a internet (média, variação e perda), o DNS, a velocidade de download e upload e se a resposta
+  piora enquanto algo baixa. Ele aponta onde está o problema (Wi-Fi da casa, cabo, modem/operadora ou DNS).
+  Roda sozinho uma vez alguns minutos depois desta atualização e sempre que pedir ("testa minha internet").
+  O relatório fica na Área de Trabalho ("JoJo - teste da internet.txt") e vai direto para o João.
+
+### Como testar
+- Escrever "testa minha internet" na conversa: em cerca de 40 segundos o JoJo fala o resultado e o arquivo
+  aparece na Área de Trabalho.
+
 ## 0.49.2 — 2026-12-07
 
 ### Correções

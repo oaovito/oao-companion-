@@ -241,7 +241,9 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
    saída é para o próprio WhatsApp. Detalhes: `jojo-companion/docs/WHATSAPP.md`.
    Saídas para a internet: **localização e clima** (só com o modo escolhido por ela: coordenadas arredondadas a ~1 km
    conhecimento (Wikipédia, DuckDuckGo, Europe PMC, Crossref, README público do MNE_Lab; só a consulta sai) o **calendário de anime** (AniList, grátis e sem login: só o nome buscado ao seguir e os ids dos animes seguidos saem, mais as capas do CDN da AniList; `src/core/anime-calendario.js`, `/anime`) e a
-   **atualização automática** — todas desligáveis em Configurações. Gatilhos e segurança são locais. Integrações de IA só opcionais.
+   **atualização automática** — todas desligáveis em Configurações. **Teste da internet** (0.49.3, pedido do João):
+   uma vez por versão e quando ela pede, mede rede e velocidade (speed.cloudflare.com) e manda o relatório como issue
+   para o repositório privado `oaovito/jojo-relatos` (sem SSID/BSSID/IP público); doc `jojo-companion/docs/INTERNET.md`. Gatilhos e segurança são locais. Integrações de IA só opcionais.
 5. **Silêncio absoluto**: nenhum som (sem áudio no código, janelas mutadas, sem opções de som);
    **"iniciar com o Windows" ligado por padrão** (desmarcável).
 6. Conversa: IA por API gratuita com a personalidade do JoJo (irredutível). A tela **não menciona IA**;
