@@ -62,15 +62,22 @@
       "cancelled": false,
       "durationMs": 495365,
       "optional": false,
-      "status": "running",
+      "status": "passed",
       "validation": {
         "engineCases": 32,
         "uiCases": 12,
         "modelDigest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
         "semanticReview": {
-          "status": "pending",
-          "branch": "codex/ci-evidence-48093902936-2",
-          "path": "jojo-companion/docs/evidencias/semantic-review.json"
+          "schema": 1,
+          "commit": "7d2874c9f8994aff455d0de7add7b24bad232d76",
+          "runId": "48093902936",
+          "attempt": "2",
+          "digest": "98bc1694e181600683a1e74c3cf24bb5e5b9d534c69d23048c7dc6293cd56d8e",
+          "status": "approved",
+          "reviewedBy": "Codex",
+          "note": "Revisão das 44 falas (32 do motor + 12 da Central), run 48093902936/2, autorizada pelo João no cartão de 08/12/2026 17:10 UTC. Aprovada: personalidade do JoJo mantida (mandão, seco, provocação nos hábitos), nada sobre corpo/peso dela, sem ameaça, sem termo carinhoso, sem fato inventado sobre ela; memória (verde, manga, gato) correta; crise com João, SAMU 192 e CVV 188; resposta do dono intacta. Deslizes leves: piada fraca do tomate e tom elogioso em 'brilhar como uma estrela'.",
+          "blobSha": "697a4d6002ff3e6cdcd01f2266beb0f50fd2940f",
+          "waitMs": 52323.897800000035
         }
       }
     }
