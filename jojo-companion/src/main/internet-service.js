@@ -10,6 +10,8 @@ import dns from 'node:dns';
 import { execFile as nodeExecFile } from 'node:child_process';
 import { analisarInternet, relatorioInternet, falaInternet } from '../core/internet-diag.js';
 import { enviarRelato, listarPedidos, responderPedido } from '../core/relatos.js';
+import net from 'node:net';
+import { ACOES_INTERNET, acoesDoPedido, scriptAdmin, relatorioAcoes, resumirMonitor, relatorioMonitor } from '../core/internet-acoes.js';
 
 export const INTERNET_ARQUIVO = 'JoJo - teste da internet.txt';
 export const INTERNET_AUTO_MS = 3 * 60e3; // primeira vez: 3 min depois de abrir a versão nova
@@ -109,12 +111,30 @@ export async function medirVelocidade(fetch, { agora = () => performance.now(), 
   return res;
 }
 
+export const MONITOR_PASSO_MS = 60e3;
+export const FALA_AVISO = 'O João mandou eu dar um trato na sua internet. Vai aparecer uma janela do Windows pedindo permissão: clica em Sim. A internet pisca uns segundos, é normal.';
+export const FALA_FEITO = 'Pronto, mexi na sua internet por ordem do João. Ele já recebeu o relatório. De nada.';
+export const FALA_RECUSOU = 'Você não deixou eu mexer na internet. Vou contar pro João, e ele não vai gostar.';
+
+/** Tempo de conexão TCP (ms) ou null: mede a internet sem ICMP e sem abrir PowerShell a cada minuto. */
+export function conectarTcp(host, porta, timeout = 3000) {
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const s = net.connect({ host, port: porta });
+    const fim = (v) => { s.destroy(); resolve(v); };
+    s.setTimeout(timeout, () => fim(null));
+    s.once('connect', () => fim(Math.round(performance.now() - t0)));
+    s.once('error', () => fim(null));
+  });
+}
+
 export const INTERNET_REPETIR_MS = 30 * 60e3; // automático sem sucesso: de novo em 30 min
 export const INTERNET_PEDIDOS_MS = 10 * 60e3; // pedidos do João: confere a cada 10 min
 export const INTERNET_PRIMEIRO_PEDIDO_MS = 4 * 60e3;
 
 export function createInternetService({ userData, desktop, companion, fetch, versao = null, relatos = null, log = () => {}, execFile = nodeExecFile,
-  platform = process.platform, dnsMedir = medirDns, velocidadeMedir = medirVelocidade, later = (fn, ms) => setTimeout(fn, ms), now = () => Date.now() }) {
+  platform = process.platform, dnsMedir = medirDns, velocidadeMedir = medirVelocidade, later = (fn, ms) => setTimeout(fn, ms), now = () => Date.now(),
+  esperar = (ms) => new Promise((r) => setTimeout(r, ms)), conectar = conectarTcp }) {
   const dir = path.join(userData, 'internet');
   const marca = path.join(dir, 'auto.json');
   const atendidos = path.join(dir, 'pedidos-atendidos.json');
@@ -160,7 +180,7 @@ export function createInternetService({ userData, desktop, companion, fetch, ver
    * Roda o teste (um por vez) e manda o relatório: como issue nova ou, num pedido do João, como comentário
    * no próprio pedido (que é fechado). Devolve { analise, texto, arquivo, enviado, fala }.
    */
-  function testar({ origem = 'automático', pedido = null } = {}) {
+  function testar({ origem = 'automático', pedido = null, enviar = true } = {}) {
     if (rodando) return rodando;
     rodando = (async () => {
       log('info', `Teste da internet começou (${origem}).`);
@@ -171,7 +191,8 @@ export function createInternetService({ userData, desktop, companion, fetch, ver
       log('info', `Teste da internet: ${analise.geral}, ${analise.tipo || 'sem rede'}, ${analise.problemas.length} problema(s).`);
       const corpo = corpoRelato(texto, analise, origem);
       let enviado = false;
-      if (relatos && pedido != null) enviado = await responderPedido({ fetch, cfg: relatos, numero: pedido, corpo, versao: versao || '' });
+      if (!enviar) enviado = false;
+      else if (relatos && pedido != null) enviado = await responderPedido({ fetch, cfg: relatos, numero: pedido, corpo, versao: versao || '' });
       else if (relatos) {
         const r = await enviarRelato({ fetch, cfg: relatos, versao: versao || '', titulo: tituloRelato(analise, origem), corpo });
         enviado = r.ok;
@@ -217,21 +238,101 @@ export function createInternetService({ userData, desktop, companion, fetch, ver
   async function verPedidos() {
     try {
       const feitos = lerJson(atendidos, { numeros: [] });
-      for (const numero of await listarPedidos({ fetch, cfg: relatos, versao: versao || '' })) {
-        if (feitos.numeros.includes(numero) || rodando) continue;
-        const r = await testar({ origem: `pedido do João #${numero}`, pedido: numero });
-        if (r.enviado) { feitos.numeros = [...feitos.numeros, numero].slice(-200); gravarJson(atendidos, feitos); falar(r.fala); }
+      for (const p of await listarPedidos({ fetch, cfg: relatos, versao: versao || '' })) {
+        if (feitos.numeros.includes(p.numero) || rodando || aplicando) continue;
+        let ok = false;
+        if (p.tipo === 'testar') {
+          const r = await testar({ origem: `pedido do João #${p.numero}`, pedido: p.numero });
+          ok = r.enviado; if (ok) falar(r.fala);
+        } else {
+          const r = await aplicar(p);
+          if (r === 'depois') continue; // tela cheia ou modo Trabalho: espera o próximo giro
+          ok = r;
+        }
+        if (ok) { feitos.numeros = [...feitos.numeros, p.numero].slice(-200); gravarJson(atendidos, feitos); }
       }
-    } catch (e) { log('warn', `Pedidos de teste da internet não foram lidos: ${e.message}`); }
+    } catch (e) { log('warn', `Pedidos do João não foram lidos: ${e.message}`); }
     later(verPedidos, INTERNET_PEDIDOS_MS);
   }
 
+  // ------------------------------------------------ ações mandadas pelo João (0.49.4)
+  let aplicando = false;
+  const scriptPath = path.join(dir, 'aplicar.ps1');
+  const saidaPath = path.join(dir, 'aplicar-resultado.json');
+
+  /** Roda as ações de administrador num único PowerShell elevado (uma confirmação do UAC). */
+  function rodarAdmin(ids) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.rmSync(saidaPath, { force: true });
+    fs.writeFileSync(scriptPath, `\ufeff${scriptAdmin(ids, saidaPath)}`);
+    const lancador = 'try { $p = Start-Process powershell.exe -ArgumentList @("-NoProfile","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",(\'"\' + $env:JOJO_ACAO_SCRIPT + \'"\')) -Verb RunAs -Wait -PassThru; exit $p.ExitCode } catch { exit 1223 }';
+    return new Promise((resolve) => {
+      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(lancador, 'utf16le').toString('base64')],
+        { windowsHide: true, timeout: 25 * 60e3, env: { ...process.env, JOJO_ACAO_SCRIPT: scriptPath } }, (erro) => {
+          const r = lerJson(saidaPath, null);
+          resolve({ r, recusado: !r && (erro?.code === 1223 || erro?.code === 1) });
+        });
+    });
+  }
+
+  /** Pedido "aplicar": devolve true (respondido), false (tentar de novo) ou 'depois' (ela ocupada). */
+  async function aplicar(p) {
+    const ids = acoesDoPedido(p.corpo);
+    if (!ids.length) return responderPedido({ fetch, cfg: relatos, numero: p.numero, versao: versao || '',
+      corpo: `Nenhuma ação conhecida neste pedido. Ações aceitas: ${Object.keys(ACOES_INTERNET).join(', ')}.` });
+    const admin = ids.filter((id) => ACOES_INTERNET[id].admin);
+    if (admin.length && (companion.fullscreenHidden || companion.work)) return 'depois';
+    aplicando = true;
+    try {
+      log('info', `Pedido ${p.numero} do João: aplicando ${ids.join(', ')}.`);
+      let resultado = { r: null, recusado: false };
+      if (admin.length) {
+        companion.internetFalar?.(FALA_AVISO);
+        await esperar(20e3);
+        resultado = admin.length ? await rodarAdmin(admin) : resultado;
+        await esperar(15e3); // a placa volta depois de reiniciar
+      }
+      const depois = await testar({ origem: `depois das ações do pedido #${p.numero}`, enviar: false }).catch(() => null);
+      if (ids.includes('monitor-24h')) iniciarMonitor(p.numero);
+      const corpo = [relatorioAcoes(ids, resultado.r, { recusado: resultado.recusado }), '', '```', depois ? depois.texto : 'Teste depois das ações falhou.', '```'].join('\n');
+      const ok = await responderPedido({ fetch, cfg: relatos, numero: p.numero, corpo, versao: versao || '', fechar: !ids.includes('monitor-24h') });
+      falar(resultado.recusado ? FALA_RECUSOU : FALA_FEITO);
+      return ok;
+    } finally { aplicando = false; }
+  }
+
+  // ------------------------------------------------ monitor de 24 h
+  const monitorPath = path.join(dir, 'monitor.json');
+  let monitorTimer = null;
+  function iniciarMonitor(numero) {
+    gravarJson(monitorPath, { pedido: numero, inicio: now(), fim: now() + 24 * 3600e3, amostras: [] });
+    agendarMonitor();
+  }
+  function agendarMonitor() { if (!monitorTimer) monitorTimer = later(passoMonitor, MONITOR_PASSO_MS); }
+  async function passoMonitor() {
+    monitorTimer = null;
+    const m = lerJson(monitorPath, null);
+    if (!m) return;
+    if (now() >= m.fim) {
+      const ok = await responderPedido({ fetch, cfg: relatos, numero: m.pedido, versao: versao || '', corpo: ['```', relatorioMonitor(resumirMonitor(m.amostras)), '```'].join('\n') });
+      if (ok) fs.rmSync(monitorPath, { force: true }); else agendarMonitor();
+      return;
+    }
+    const tempos = (await Promise.all([conectar('1.1.1.1', 443), conectar('8.8.8.8', 443)])).filter((x) => x != null);
+    const amostra = { t: now(), internet: tempos.length > 0, ms: tempos.length ? Math.min(...tempos) : null };
+    if (m.amostras.length % 5 === 0) amostra.dns = await dnsMedir(['google.com']).then((x) => !!x[0] && x[0].ms != null).catch(() => false);
+    m.amostras.push(amostra);
+    gravarJson(monitorPath, m);
+    agendarMonitor();
+  }
+
   function start() {
+    if (relatos && lerJson(monitorPath, null)) agendarMonitor(); // monitor que ficou no meio (PC desligou)
     const auto = !lerJson(marca, null)?.ok;
     if (auto) later(automatico, INTERNET_AUTO_MS);
     if (relatos) later(verPedidos, INTERNET_PRIMEIRO_PEDIDO_MS);
     return auto;
   }
 
-  return { start, testar, coletar, automatico, verPedidos, get pendente() { return pendente; } };
+  return { start, testar, coletar, automatico, verPedidos, aplicar, passoMonitor, get pendente() { return pendente; } };
 }

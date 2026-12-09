@@ -1,0 +1,122 @@
+// Ações na internet do PC (0.49.4, ordem do João em 09/12/2026: "Aplica tudo pra otimizar"). O João manda pelo
+// repositório privado dos relatos (issue "Pedido: aplicar internet" com os ids das ações no texto); o JoJo só
+// aplica ações desta lista fechada, nunca um comando livre. As que mexem no Windows rodam num único script com
+// uma confirmação de administrador (UAC); o resultado de cada uma volta no próprio pedido.
+
+export const ACOES_INTERNET = Object.freeze({
+  'energia-cabo': { admin: true, nome: 'Desligar a economia de energia da placa de rede (Energy-Efficient Ethernet, Green Ethernet, Power Saving Mode, Gigabit Lite) e não deixar o Windows desligar a placa' },
+  'dns-cloudflare': { admin: true, nome: 'DNS do PC fixo em Cloudflare (1.1.1.1 e 1.0.0.1)' },
+  'dns-google': { admin: true, nome: 'DNS do PC fixo em Google (8.8.8.8 e 8.8.4.4)' },
+  'dns-automatico': { admin: true, nome: 'DNS do PC de volta para o automático do roteador' },
+  'limpar-dns': { admin: true, nome: 'Limpar o cache de DNS e renovar o IP' },
+  'driver-rede': { admin: true, nome: 'Procurar e instalar driver novo da placa de rede pelo Windows Update' },
+  'monitor-24h': { admin: false, nome: 'Monitorar a conexão por 24 horas e relatar cada queda' },
+});
+
+/** Título de pedido de ações. */
+export const PEDIDO_APLICAR = /^\s*pedido\s*:\s*aplicar\b/i;
+
+/** Ids de ações citados no texto do pedido, na ordem da lista fechada. */
+export function acoesDoPedido(texto) {
+  const t = String(texto || '').toLowerCase();
+  return Object.keys(ACOES_INTERNET).filter((id) => new RegExp(`(^|[^a-z0-9-])${id}([^a-z0-9-]|$)`).test(t));
+}
+
+// Script elevado: só as ações escolhidas, cada uma em try, resultado em JSON no arquivo indicado.
+const PARTES = {
+  'energia-cabo': [
+    '$r.energia = @()',
+    'foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $ad.Name | Where-Object { $_.DisplayName -match "Energy.?Efficient|Green Ethernet|Power Saving|Gigabit Lite|Advanced EEE|Economia de energia|Eficiência de energia|Ethernet verde" })) {',
+    '  $off = $p.ValidDisplayValues | Where-Object { $_ -match "^(Disabled|Desativad|Desabilitad|Off|Deslig)" } | Select-Object -First 1',
+    '  if ($off -and $p.DisplayValue -ne $off) { try { Set-NetAdapterAdvancedProperty -Name $ad.Name -DisplayName $p.DisplayName -DisplayValue $off -NoRestart -ErrorAction Stop; $r.energia += "$($p.DisplayName): $($p.DisplayValue) -> $off" } catch { $r.energia += "$($p.DisplayName): ERRO $($_.Exception.Message)" } }',
+    '  elseif ($off) { $r.energia += "$($p.DisplayName): já estava $off" }',
+    '}',
+    'try { $pm = Get-NetAdapterPowerManagement -Name $ad.Name -ErrorAction Stop; if ($pm.AllowComputerToTurnOffDevice -eq "Enabled") { $pm.AllowComputerToTurnOffDevice = "Disabled"; $pm | Set-NetAdapterPowerManagement -ErrorAction Stop; $r.energia += "Windows desligar a placa: Enabled -> Disabled" } else { $r.energia += "Windows desligar a placa: $($pm.AllowComputerToTurnOffDevice)" } } catch { $r.energia += "Windows desligar a placa: ERRO $($_.Exception.Message)" }',
+    'try { Restart-NetAdapter -Name $ad.Name -Confirm:$false -ErrorAction Stop; Start-Sleep -Seconds 8; $r.energia += "Placa reiniciada para valer" } catch { $r.energia += "Reiniciar a placa: ERRO $($_.Exception.Message)" }',
+  ],
+  'dns-cloudflare': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @("1.1.1.1","1.0.0.1") -ErrorAction Stop; $r.dns = "Cloudflare 1.1.1.1, 1.0.0.1" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
+  'dns-google': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @("8.8.8.8","8.8.4.4") -ErrorAction Stop; $r.dns = "Google 8.8.8.8, 8.8.4.4" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
+  'dns-automatico': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ResetServerAddresses -ErrorAction Stop; $r.dns = "automático (roteador)" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
+  'limpar-dns': ['try { Clear-DnsClientCache; ipconfig /renew | Out-Null; $r.limpar = "cache de DNS limpo e IP renovado" } catch { $r.limpar = "ERRO $($_.Exception.Message)" }'],
+  'driver-rede': [
+    'try {',
+    '  $s = New-Object -ComObject Microsoft.Update.Session; $busca = $s.CreateUpdateSearcher(); $res = $busca.Search("IsInstalled=0 and Type=\'Driver\'")',
+    '  $ups = New-Object -ComObject Microsoft.Update.UpdateColl',
+    '  foreach ($u in $res.Updates) { if ($u.DriverClass -eq "Net" -or $u.Title -match "Realtek|Ethernet|Network|LAN|Wi-?Fi|Wireless|Intel.*Net") { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$ups.Add($u) } }',
+    '  if ($ups.Count -eq 0) { $r.driver = "nenhum driver de rede novo no Windows Update (atual: $($ad.DriverProvider) $($ad.DriverVersionString) de $($ad.DriverDate))" }',
+    '  else { $d = $s.CreateUpdateDownloader(); $d.Updates = $ups; [void]$d.Download(); $i = $s.CreateUpdateInstaller(); $i.Updates = $ups; $ir = $i.Install();',
+    '    $r.driver = "instalado: " + (($ups | ForEach-Object { $_.Title }) -join "; ") + " (código $($ir.ResultCode); reiniciar: $($ir.RebootRequired))" }',
+    '} catch { $r.driver = "ERRO $($_.Exception.Message)" }',
+  ],
+};
+
+/** Script do PowerShell 5.1 que roda elevado. `saida` é o caminho do JSON de resultado. */
+export function scriptAdmin(ids, saida) {
+  const linhas = [
+    '$ErrorActionPreference = "Continue"',
+    '$r = [ordered]@{ inicio = (Get-Date).ToString("o") }',
+    '$ad = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq "Up" } | Select-Object -First 1).NetAdapter',
+    'if (-not $ad) { $r.erro = "nenhuma placa de rede com internet" } else {',
+    '$r.placa = "$($ad.InterfaceDescription) ($($ad.PhysicalMediaType))"',
+  ];
+  // Ordem segura: energia (reinicia a placa) → driver → DNS → limpar/renovar por último.
+  for (const id of ['energia-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns']) if (ids.includes(id)) linhas.push(...PARTES[id]);
+  linhas.push('}', '$r.fim = (Get-Date).ToString("o")');
+  linhas.push(`[System.IO.File]::WriteAllText('${String(saida).replace(/'/g, "''")}', (ConvertTo-Json -Depth 4 -InputObject $r), [System.Text.UTF8Encoding]::new($false))`);
+  return linhas.join('\n');
+}
+
+/** Texto do resultado das ações para o comentário no pedido. */
+export function relatorioAcoes(ids, r, { recusado = false } = {}) {
+  const L = ['AÇÕES APLICADAS PELO JoJo', ''];
+  if (recusado) { L.push('A confirmação de administrador foi recusada ou fechada no PC dela: nenhuma ação de administrador foi aplicada.'); }
+  else if (r?.erro) L.push(`Não aplicado: ${r.erro}.`);
+  else {
+    if (r?.placa) L.push(`Placa: ${r.placa}`);
+    if (ids.includes('energia-cabo')) { L.push('Economia de energia da placa:'); for (const x of [].concat(r?.energia || ['nada encontrado'])) L.push(`- ${x}`); }
+    if (ids.includes('driver-rede')) L.push(`Driver: ${r?.driver || 'sem resposta'}`);
+    if (ids.some((x) => x.startsWith('dns-'))) L.push(`DNS: ${r?.dns || 'sem resposta'}`);
+    if (ids.includes('limpar-dns')) L.push(`Limpeza: ${r?.limpar || 'sem resposta'}`);
+  }
+  if (ids.includes('monitor-24h')) L.push('', 'Monitor de 24 horas: começou agora; o relatório das quedas chega neste pedido quando terminar.');
+  return L.join('\n');
+}
+
+// ------------------------------------------------------------------ monitor de 24 h
+
+/**
+ * Amostra de um minuto: { t, internet: boolean, ms, dns?: boolean }. Junta as amostras em quedas (minutos seguidos
+ * sem internet) e resume latência e DNS.
+ */
+export function resumirMonitor(amostras, { fuso = 'America/Sao_Paulo' } = {}) {
+  const lista = (Array.isArray(amostras) ? amostras : []).filter((a) => a && Number.isFinite(a.t)).sort((a, b) => a.t - b.t);
+  const quedas = [];
+  let atual = null;
+  for (const a of lista) {
+    if (!a.internet) { if (!atual) atual = { inicio: a.t, fim: a.t, minutos: 0 }; atual.fim = a.t; atual.minutos++; }
+    else if (atual) { quedas.push(atual); atual = null; }
+  }
+  if (atual) quedas.push(atual);
+  const ms = lista.filter((a) => a.internet && Number.isFinite(a.ms)).map((a) => a.ms).sort((x, y) => x - y);
+  const pct = (p) => (ms.length ? ms[Math.min(ms.length - 1, Math.floor(p * ms.length))] : null);
+  const dns = lista.filter((a) => typeof a.dns === 'boolean');
+  const hora = (t) => new Date(t).toLocaleString('pt-BR', { timeZone: fuso, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return {
+    minutos: lista.length, semInternet: lista.filter((a) => !a.internet).length, quedas: quedas.map((q) => ({ ...q, texto: `${hora(q.inicio)} — ${q.minutos} min` })),
+    mediana: pct(0.5), p95: pct(0.95), lentos: ms.filter((x) => x > 150).length,
+    dnsTestes: dns.length, dnsFalhas: dns.filter((a) => !a.dns).length,
+    de: lista[0] ? hora(lista[0].t) : null, ate: lista.at(-1) ? hora(lista.at(-1).t) : null,
+  };
+}
+
+export function relatorioMonitor(m) {
+  const L = ['MONITOR DE 24 HORAS — JoJo Companion', `Período: ${m.de || '—'} até ${m.ate || '—'} (horário de Brasília), ${m.minutos} minutos medidos (PC ligado)`, ''];
+  L.push(`Minutos sem internet: ${m.semInternet} (${m.minutos ? Math.round((m.semInternet / m.minutos) * 1000) / 10 : 0}%)`);
+  L.push(`Quedas: ${m.quedas.length}`);
+  for (const q of m.quedas.slice(0, 60)) L.push(`- ${q.texto}`);
+  if (m.quedas.length > 60) L.push(`- … mais ${m.quedas.length - 60}`);
+  L.push(`Resposta até a internet: mediana ${m.mediana ?? '—'} ms, 95% abaixo de ${m.p95 ?? '—'} ms, ${m.lentos} minuto(s) acima de 150 ms`);
+  L.push(`DNS: ${m.dnsFalhas} falha(s) em ${m.dnsTestes} testes`);
+  L.push('', m.semInternet === 0 && m.dnsFalhas === 0 ? 'Nenhuma queda: a conexão ficou estável o tempo todo.' : 'Houve instabilidade: os horários acima mostram quando.');
+  return L.join('\n');
+}

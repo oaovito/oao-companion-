@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 0.49.4 — 2026-12-09
+
+### Novidades
+- O JoJo arruma a internet do PC quando o João manda: desliga a economia de energia da placa de rede (que causa
+  quedas curtas no cabo), fixa um DNS confiável, limpa o cache de DNS, renova o IP e procura driver novo da placa
+  no Windows Update. Pede uma única confirmação do Windows antes e espera a tela cheia e o modo Trabalho acabarem.
+  Depois testa a internet de novo e manda o antes e depois para o João.
+- Monitor de 24 horas da conexão: anota cada queda e cada falha de DNS e manda o relatório para o João no fim.
+
+### Como testar
+- Quando o João mandar, o JoJo avisa, aparece a confirmação do Windows (clicar em Sim) e a internet pisca alguns segundos.
+
 ## 0.49.3 — 2026-12-08
 
 ### Novidades

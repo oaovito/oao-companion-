@@ -41,25 +41,33 @@ const api = (cfg, versao) => ({ Authorization: `Bearer ${cfg.token}`, Accept: 'a
 /** Título de pedido de teste aberto pelo João no jojo-relatos (regra do João, 08/12: só ele pede testes novos). */
 export const PEDIDO_TESTE = /^\s*pedido\s*:\s*testar\s+(a\s+)?internet/i;
 
-/** Pedidos abertos (issues cujo título começa com "Pedido: testar internet"). Nunca lança. */
+/** Título de pedido de ações (0.49.4). */
+export const PEDIDO_APLICAR_TITULO = /^\s*pedido\s*:\s*aplicar\b/i;
+
+/**
+ * Pedidos abertos do João: [{ numero, tipo: 'testar' | 'aplicar', corpo }]. Nunca lança.
+ * Título "Pedido: testar internet" → teste; "Pedido: aplicar internet" → ações da lista fechada citadas no texto.
+ */
 export async function listarPedidos({ fetch, cfg, versao = '' }) {
   if (!cfg) return [];
   try {
     const r = await fetch(`https://api.github.com/repos/${cfg.repo}/issues?state=open&per_page=30`, { headers: api(cfg, versao), signal: AbortSignal.timeout(20e3) });
     if (!r.ok) return [];
     const lista = await r.json();
-    return (Array.isArray(lista) ? lista : []).filter((i) => i && !i.pull_request && Number.isInteger(i.number) && PEDIDO_TESTE.test(String(i.title || ''))).map((i) => i.number);
+    return (Array.isArray(lista) ? lista : []).filter((i) => i && !i.pull_request && Number.isInteger(i.number))
+      .map((i) => ({ numero: i.number, tipo: PEDIDO_TESTE.test(String(i.title || '')) ? 'testar' : PEDIDO_APLICAR_TITULO.test(String(i.title || '')) ? 'aplicar' : null, corpo: String(i.body || '').slice(0, 4000) }))
+      .filter((p) => p.tipo).sort((a, b) => a.numero - b.numero);
   } catch { return []; }
 }
 
-/** Responde o pedido com o relatório e fecha a issue. Devolve true se comentou. */
-export async function responderPedido({ fetch, cfg, numero, corpo, versao = '' }) {
+/** Comenta no pedido (e fecha, se `fechar`). Devolve true se comentou. */
+export async function responderPedido({ fetch, cfg, numero, corpo, versao = '', fechar = true }) {
   if (!cfg) return false;
   try {
     const c = await fetch(`https://api.github.com/repos/${cfg.repo}/issues/${numero}/comments`, { method: 'POST', headers: api(cfg, versao),
       body: JSON.stringify({ body: String(corpo).slice(0, 60000) }), signal: AbortSignal.timeout(20e3) });
     if (!c.ok) return false;
-    await fetch(`https://api.github.com/repos/${cfg.repo}/issues/${numero}`, { method: 'PATCH', headers: api(cfg, versao),
+    if (fechar) await fetch(`https://api.github.com/repos/${cfg.repo}/issues/${numero}`, { method: 'PATCH', headers: api(cfg, versao),
       body: JSON.stringify({ state: 'closed' }), signal: AbortSignal.timeout(20e3) }).catch(() => null);
     return true;
   } catch { return false; }

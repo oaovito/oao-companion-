@@ -33,3 +33,12 @@ resultado chega ao João. Decisão do João no mesmo dia: envio automático por 
 - Issue no `oaovito/jojo-relatos` (privado; o `oao-companion-` está público) (`src/core/relatos.js`), só se o build trouxer `assets/relatos.json`: o
   `scripts/actions-windows.mjs` grava o segredo `JOJO_RELATOS_TOKEN` (fine-grained, só Issues do jojo-relatos; repositório trocável por `JOJO_RELATOS_REPO`)
   embaralhado antes do build; o arquivo está no `.gitignore`.
+
+## Ações mandadas pelo João (0.49.4)
+Ordem do João em 09/12/2026 ("Aplica tudo pra otimizar"). Issue no `jojo-relatos` com título "Pedido: aplicar
+internet" e os ids das ações no texto; só a lista fechada de `src/core/internet-acoes.js` vale (nada de comando livre):
+`energia-cabo`, `dns-cloudflare`, `dns-google`, `dns-automatico`, `limpar-dns`, `driver-rede` (Windows Update) e
+`monitor-24h`. As de administrador vão num único `aplicar.ps1` elevado (`Start-Process -Verb RunAs`, uma
+confirmação do UAC; recusa = código 1223, relatada). Espera tela cheia/modo Trabalho; avisa antes (fala), testa de
+novo depois e comenta o resultado no pedido. Monitor: conexão TCP a 1.1.1.1/8.8.8.8:443 por minuto e DNS a cada
+5 min, em `monitor.json` (continua depois de reiniciar); no fim comenta e fecha o pedido.

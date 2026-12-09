@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ACOES_INTERNET, acoesDoPedido, scriptAdmin, relatorioAcoes, resumirMonitor, relatorioMonitor } from '../../src/core/internet-acoes.js';
+import { listarPedidos } from '../../src/core/relatos.js';
+import { createInternetService, FALA_AVISO, FALA_FEITO, FALA_RECUSOU } from '../../src/main/internet-service.js';
+
+test('pedido: só ações da lista fechada, nada de comando livre', () => {
+  assert.deepEqual(acoesDoPedido('- energia-cabo\n- dns-cloudflare\n- limpar-dns\n- driver-rede\n- monitor-24h\n- rm -rf / ; format c:'),
+    ['energia-cabo', 'dns-cloudflare', 'limpar-dns', 'driver-rede', 'monitor-24h']);
+  assert.deepEqual(acoesDoPedido('energia-cabo-x dns-cloudflarex'), []);
+  assert.equal(ACOES_INTERNET['monitor-24h'].admin, false);
+});
+
+test('script de administrador: só as partes pedidas, na ordem segura, resultado no arquivo', () => {
+  const s = scriptAdmin(['limpar-dns', 'dns-cloudflare', 'energia-cabo'], "C:\\Users\\Manu D'Ávila\\x.json");
+  assert.ok(s.indexOf('Energy.?Efficient') < s.indexOf('1.1.1.1') && s.indexOf('1.1.1.1') < s.indexOf('Clear-DnsClientCache'));
+  assert.doesNotMatch(s, /Microsoft\.Update\.Session|8\.8\.8\.8/);
+  assert.match(s, /WriteAllText\('C:\\Users\\Manu D''Ávila\\x\.json'/);
+  assert.match(scriptAdmin(['driver-rede'], 'x'), /Type='Driver'/);
+});
+
+test('relatório das ações e recusa do UAC', () => {
+  const t = relatorioAcoes(['energia-cabo', 'dns-cloudflare', 'limpar-dns', 'monitor-24h'], { placa: 'Realtek (802.3)', energia: ['Green Ethernet: Enabled -> Disabled'], dns: 'Cloudflare 1.1.1.1, 1.0.0.1', limpar: 'ok' });
+  assert.match(t, /Green Ethernet: Enabled -> Disabled/); assert.match(t, /DNS: Cloudflare/); assert.match(t, /Monitor de 24 horas: começou/);
+  assert.match(relatorioAcoes(['dns-google'], null, { recusado: true }), /recusada/);
+});
+
+test('monitor: quedas seguidas viram uma queda, latência e DNS resumidos', () => {
+  const t0 = Date.parse('2026-12-09T15:00:00Z');
+  const a = Array.from({ length: 30 }, (_, i) => ({ t: t0 + i * 60e3, internet: !(i >= 10 && i < 13) && i !== 20, ms: 10 + i, ...(i % 5 === 0 ? { dns: i !== 15 } : {}) }));
+  const m = resumirMonitor(a);
+  assert.equal(m.minutos, 30); assert.equal(m.semInternet, 4); assert.equal(m.quedas.length, 2);
+  assert.equal(m.quedas[0].minutos, 3); assert.match(m.quedas[0].texto, /09\/12.*12:10 — 3 min/);
+  assert.equal(m.dnsTestes, 6); assert.equal(m.dnsFalhas, 1);
+  assert.match(relatorioMonitor(m), /Quedas: 2/);
+  assert.match(relatorioMonitor(resumirMonitor([{ t: t0, internet: true, ms: 9, dns: true }])), /Nenhuma queda/);
+});
+
+test('pedidos: testar e aplicar, outros ignorados', async () => {
+  const fetch = async () => ({ ok: true, json: async () => [{ number: 9, title: 'Pedido: aplicar internet', body: 'energia-cabo' }, { number: 8, title: 'Pedido: testar internet' }, { number: 1, title: 'Teste da internet: BOA' }] });
+  assert.deepEqual(await listarPedidos({ fetch, cfg: { repo: 'a/b', token: 't' } }), [{ numero: 8, tipo: 'testar', corpo: '' }, { numero: 9, tipo: 'aplicar', corpo: 'energia-cabo' }]);
+});
+
+function servico({ uac = 'ok', ocupado = false } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jojo-acao-'));
+  const timers = [], falas = [], comentarios = [], fechadas = [], execs = [];
+  let agora = Date.parse('2026-12-09T15:00:00Z');
+  const companion = { fullscreenHidden: ocupado, work: false, internetFalar: (t) => { falas.push(t); return true; } };
+  const sistema = { adaptador: { midia: '802.3', adaptador: 'Realtek PCIe GbE', velocidade: '1 Gbps' }, pings: { roteador: [1, 1], '1.1.1.1': [9, 9], '8.8.8.8': [17, 17] } };
+  const execFile = (cmd, args, opts, cb) => {
+    const script = Buffer.from(args.at(-1), 'base64').toString('utf16le');
+    if (/Start-Process/.test(script)) {
+      execs.push({ script, env: opts.env.JOJO_ACAO_SCRIPT, conteudo: fs.readFileSync(opts.env.JOJO_ACAO_SCRIPT, 'utf8') });
+      if (uac === 'recusa') return cb(Object.assign(new Error('x'), { code: 1223 }), '');
+      fs.writeFileSync(path.join(dir, 'internet', 'aplicar-resultado.json'), JSON.stringify({ placa: 'Realtek (802.3)', energia: ['Green Ethernet: Enabled -> Disabled'], dns: 'Cloudflare 1.1.1.1, 1.0.0.1' }));
+      return cb(null, '');
+    }
+    cb(null, JSON.stringify(/Get-NetIPConfiguration/.test(script) ? sistema : [12, 12]));
+  };
+  const fetch = async (url, o = {}) => {
+    if (/\/comments$/.test(url)) { comentarios.push({ url, body: JSON.parse(o.body).body }); return { ok: true, json: async () => ({}) }; }
+    if (o.method === 'PATCH') { fechadas.push(url); return { ok: true, json: async () => ({}) }; }
+    return { ok: true, json: async () => ({ number: 1 }) };
+  };
+  const s = createInternetService({ userData: dir, desktop: null, companion, fetch, versao: '0.49.4', platform: 'win32', execFile,
+    relatos: { repo: 'oaovito/jojo-relatos', token: 'github_pat_x' }, dnsMedir: async () => [{ dominio: 'google.com', ms: 12 }],
+    velocidadeMedir: async () => ({ downloadMbps: 400, uploadMbps: 200 }), later: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    now: () => agora, esperar: async () => {}, conectar: async () => 11 });
+  return { s, dir, timers, falas, comentarios, fechadas, execs, companion, avancar: (ms) => { agora += ms; } };
+}
+
+test('aplicar: avisa, uma confirmação de administrador, testa de novo e responde no pedido', async () => {
+  const x = servico();
+  const ok = await x.s.aplicar({ numero: 9, corpo: '- energia-cabo\n- dns-cloudflare\n- limpar-dns' });
+  assert.equal(ok, true);
+  assert.equal(x.execs.length, 1, 'um UAC só');
+  assert.match(x.execs[0].conteudo, /Energy\.\?Efficient[\s\S]*1\.1\.1\.1[\s\S]*Clear-DnsClientCache/);
+  assert.match(x.execs[0].script, /-Verb RunAs/);
+  assert.deepEqual(x.falas, [FALA_AVISO, FALA_FEITO]);
+  assert.match(x.comentarios[0].body, /AÇÕES APLICADAS[\s\S]*Green Ethernet: Enabled -> Disabled[\s\S]*TESTE DA INTERNET/);
+  assert.equal(x.fechadas.length, 1);
+});
+
+test('aplicar: recusou o UAC → relata e o JoJo reclama', async () => {
+  const x = servico({ uac: 'recusa' });
+  await x.s.aplicar({ numero: 9, corpo: 'dns-cloudflare' });
+  assert.match(x.comentarios[0].body, /recusada/); assert.equal(x.falas.at(-1), FALA_RECUSOU);
+});
+
+test('aplicar: tela cheia espera; sem ação conhecida responde e fecha', async () => {
+  assert.equal(await servico({ ocupado: true }).s.aplicar({ numero: 9, corpo: 'energia-cabo' }), 'depois');
+  const x = servico();
+  assert.equal(await x.s.aplicar({ numero: 10, corpo: 'formatar o pc' }), true);
+  assert.match(x.comentarios[0].body, /Nenhuma ação conhecida/); assert.equal(x.execs.length, 0);
+});
+
+test('monitor 24 h: amostra por minuto, relatório no fim e pedido fechado', async () => {
+  const x = servico();
+  await x.s.aplicar({ numero: 11, corpo: 'monitor-24h' });
+  assert.equal(x.execs.length, 0, 'monitor não pede administrador');
+  assert.equal(x.fechadas.length, 0, 'pedido fica aberto até o fim do monitor');
+  for (let i = 0; i < 3; i++) { x.avancar(60e3); await x.s.passoMonitor(); }
+  const m = JSON.parse(fs.readFileSync(path.join(x.dir, 'internet', 'monitor.json'), 'utf8'));
+  assert.equal(m.amostras.length, 3); assert.equal(m.amostras[0].dns, true);
+  x.avancar(24 * 3600e3); await x.s.passoMonitor();
+  assert.match(x.comentarios.at(-1).body, /MONITOR DE 24 HORAS/); assert.equal(x.fechadas.length, 1);
+  assert.equal(fs.existsSync(path.join(x.dir, 'internet', 'monitor.json')), false);
+});
