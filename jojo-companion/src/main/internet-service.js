@@ -11,7 +11,8 @@ import { execFile as nodeExecFile } from 'node:child_process';
 import { analisarInternet, relatorioInternet, falaInternet } from '../core/internet-diag.js';
 import { enviarRelato, listarPedidos, responderPedido } from '../core/relatos.js';
 import net from 'node:net';
-import { ACOES_INTERNET, acoesDoPedido, scriptAdmin, relatorioAcoes, resumirMonitor, relatorioMonitor } from '../core/internet-acoes.js';
+import { ACOES_INTERNET, acoesDoPedido, relatorioAcoes, resumirMonitor, relatorioMonitor } from '../core/internet-acoes.js';
+import { createAjudanteAdmin } from './admin-ajudante.js';
 
 export const INTERNET_ARQUIVO = 'JoJo - teste da internet.txt';
 export const INTERNET_AUTO_MS = 3 * 60e3; // primeira vez: 3 min depois de abrir a versão nova
@@ -113,6 +114,7 @@ export async function medirVelocidade(fetch, { agora = () => performance.now(), 
 
 export const MONITOR_PASSO_MS = 60e3;
 export const FALA_AVISO = 'O João mandou eu dar um trato na sua internet. Vai aparecer uma janela do Windows pedindo permissão: clica em Sim. A internet pisca uns segundos, é normal.';
+export const FALA_AVISO_SEM_JANELA = 'O João mandou eu dar um trato na sua internet. Não precisa fazer nada: a internet pisca uns segundos, é normal.';
 export const FALA_FEITO = 'Pronto, mexi na sua internet por ordem do João. Ele já recebeu o relatório. De nada.';
 export const FALA_RECUSOU = 'Você não deixou eu mexer na internet. Vou contar pro João, e ele não vai gostar.';
 
@@ -134,7 +136,7 @@ export const INTERNET_PRIMEIRO_PEDIDO_MS = 4 * 60e3;
 
 export function createInternetService({ userData, desktop, companion, fetch, versao = null, relatos = null, log = () => {}, execFile = nodeExecFile,
   platform = process.platform, dnsMedir = medirDns, velocidadeMedir = medirVelocidade, later = (fn, ms) => setTimeout(fn, ms), now = () => Date.now(),
-  esperar = (ms) => new Promise((r) => setTimeout(r, ms)), conectar = conectarTcp }) {
+  esperar = (ms) => new Promise((r) => setTimeout(r, ms)), conectar = conectarTcp, ajudante = null }) {
   const dir = path.join(userData, 'internet');
   const marca = path.join(dir, 'auto.json');
   const atendidos = path.join(dir, 'pedidos-atendidos.json');
@@ -257,23 +259,10 @@ export function createInternetService({ userData, desktop, companion, fetch, ver
 
   // ------------------------------------------------ ações mandadas pelo João (0.49.4)
   let aplicando = false;
-  const scriptPath = path.join(dir, 'aplicar.ps1');
-  const saidaPath = path.join(dir, 'aplicar-resultado.json');
-
-  /** Roda as ações de administrador num único PowerShell elevado (uma confirmação do UAC). */
-  function rodarAdmin(ids) {
-    fs.mkdirSync(dir, { recursive: true });
-    fs.rmSync(saidaPath, { force: true });
-    fs.writeFileSync(scriptPath, `\ufeff${scriptAdmin(ids, saidaPath)}`);
-    const lancador = 'try { $p = Start-Process powershell.exe -ArgumentList @("-NoProfile","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",(\'"\' + $env:JOJO_ACAO_SCRIPT + \'"\')) -Verb RunAs -Wait -PassThru; exit $p.ExitCode } catch { exit 1223 }';
-    return new Promise((resolve) => {
-      execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(lancador, 'utf16le').toString('base64')],
-        { windowsHide: true, timeout: 25 * 60e3, env: { ...process.env, JOJO_ACAO_SCRIPT: scriptPath } }, (erro) => {
-          const r = lerJson(saidaPath, null);
-          resolve({ r, recusado: !r && (erro?.code === 1223 || erro?.code === 1) });
-        });
-    });
-  }
+  // Desde a 0.49.5 as ações de administrador vão pelo ajudante (tarefa agendada elevada): sem janela depois da
+  // configuração única; sem o ajudante, a própria ação o instala numa única confirmação.
+  const adm = ajudante || createAjudanteAdmin({ userData, log, execFile, platform, esperar, now, later });
+  const rodarAdmin = (ids) => adm.executar({ tipo: 'internet', acoes: ids });
 
   /** Pedido "aplicar": devolve true (respondido), false (tentar de novo) ou 'depois' (ela ocupada). */
   async function aplicar(p) {
@@ -287,8 +276,9 @@ export function createInternetService({ userData, desktop, companion, fetch, ver
       log('info', `Pedido ${p.numero} do João: aplicando ${ids.join(', ')}.`);
       let resultado = { r: null, recusado: false };
       if (admin.length) {
-        companion.internetFalar?.(FALA_AVISO);
-        await esperar(20e3);
+        const semJanela = await adm.instalado().catch(() => false);
+        companion.internetFalar?.(semJanela ? FALA_AVISO_SEM_JANELA : FALA_AVISO);
+        await esperar(semJanela ? 5e3 : 20e3);
         resultado = admin.length ? await rodarAdmin(admin) : resultado;
         await esperar(15e3); // a placa volta depois de reiniciar
       }

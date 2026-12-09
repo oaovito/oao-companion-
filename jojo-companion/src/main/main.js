@@ -57,6 +57,7 @@ import { createRpgService } from './rpg-service.js';
 import { CredentialVault } from './credential-vault.js';
 import { requireWindows } from './windows-only.js';
 import { criarTema } from './tema.js';
+import { createAjudanteAdmin } from './admin-ajudante.js';
 import { montarDesbloqueados } from '../core/desbloqueados.js';
 
 requireWindows();
@@ -592,9 +593,12 @@ function main() {
       },
       notify: () => { appWin.send('app:update', appState()); settingsWin.send('settings:changed', settingsInfo()); } });
     app.on('before-quit', () => focusApps.close());
+    // Ajudante de administrador (0.49.5, pedido do João): tarefa agendada elevada instalada com uma confirmação só;
+    // depois, ações de administrador (rede, desinstalador do Discord) rodam sem janela de UAC.
+    const ajudanteAdmin = createAjudanteAdmin({ userData, log });
     // Bloqueio do Discord: só existe no Windows e só age com a chave ligada (desligada por padrão).
     if (IS_WIN) {
-      discordGuard = createDiscordGuard({ userData, root: ROOT, companion, store, log,
+      discordGuard = createDiscordGuard({ userData, root: ROOT, companion, store, log, ajudante: ajudanteAdmin,
         getDetector: () => { if (!fullscreen) startFullscreenWatch(); return fullscreen; },
         notify: () => settingsWin.send('settings:changed', settingsInfo()) });
       app.on('before-quit', () => discordGuard.close());
@@ -645,8 +649,9 @@ function main() {
     let relatosCfg = null;
     if (!semInternetAuto) { try { relatosCfg = lerConfigRelatos(readJSON('assets/relatos.json')); } catch { relatosCfg = null; } }
     const internetService = createInternetService({ userData, desktop: (() => { try { return app.getPath('desktop'); } catch { return null; } })(),
-      companion, log, versao: app.getVersion(), relatos: relatosCfg, fetch: (url, options) => net.fetch(url, options) });
+      companion, log, versao: app.getVersion(), relatos: relatosCfg, fetch: (url, options) => net.fetch(url, options), ajudante: ajudanteAdmin });
     if (!semInternetAuto) internetService.start();
+    if (!semInternetAuto) ajudanteAdmin.start({ companion }); // configuração única: a última janela de administrador
     // Antes de fechar as janelas: o X do painel apenas oculta, mas nunca pode vetar app.quit.
     app.on('before-quit', () => todoService.close());
     app.on('will-quit', () => { darkestService.close(); steamJogosService.close(); livingService.dispose(); steamService.dispose(); });

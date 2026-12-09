@@ -8,13 +8,13 @@ import { createDiscordSystem } from './discord-system.js';
 
 export const DISCORD_CHECK_MS = 15000;
 
-export function createDiscordGuard({ userData, root, companion, store, getDetector, log = () => {}, notify = () => {}, system = null,
+export function createDiscordGuard({ userData, root, companion, store, getDetector, log = () => {}, notify = () => {}, system = null, ajudante = null,
   setTimer = (fn, ms) => setInterval(fn, ms), clearTimer = (t) => clearInterval(t) }) {
   const disk = new AtomicState(path.join(userData, 'discord-historico.json'), { defaults: () => ({ itens: [] }), validate: (data) => {
     if (!data || !Array.isArray(data.itens)) throw new Error('Histórico do Discord inválido.');
     return { itens: sanitizeHistory(data.itens) };
   } });
-  const sys = system || createDiscordSystem({ userData, root, getDetector, log });
+  const sys = system || createDiscordSystem({ userData, root, getDetector, log, ajudante });
   const enabled = () => store.get().discordBloqueio === true;
   const history = new DiscordHistory({ load: () => disk.load().itens, save: (itens) => { try { disk.write({ itens }); } catch { log('warn', 'Não consegui salvar o histórico do Discord.'); } notify(); } });
   const blocker = new DiscordBlocker({ sys, enabled, history, log,

@@ -25,7 +25,7 @@ const REGISTRY_SCRIPT = [
 
 const EXTENSION_FILES = ['manifest.json', 'fundo.js'];
 
-export function createDiscordSystem({ userData, root, exe = process.execPath, getDetector = () => null, execFile = nodeExecFile, log = () => {}, allowUninstall = process.env.JOJO_TEST !== '1', wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+export function createDiscordSystem({ userData, root, exe = process.execPath, getDetector = () => null, execFile = nodeExecFile, log = () => {}, allowUninstall = process.env.JOJO_TEST !== '1', ajudante = null, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
   const dir = path.join(userData, 'discord-ponte');
   const pipe = bridgePipe(userData);
   const run = (file, args, opts = {}) => new Promise((resolve) => {
@@ -66,7 +66,14 @@ export function createDiscordSystem({ userData, root, exe = process.execPath, ge
     if (!allowUninstall) return { ok: false, erro: 'erro_do_desinstalador' };
     const again = cmd && uninstallCommand({ variante: cmd.variante, hive: cmd.admin ? 'HKLM' : 'HKCU', uninstall: `"${cmd.file}" ${(cmd.args || []).join(' ')}` });
     if (!again) return { ok: false, erro: 'desinstalador_desconhecido' };
-    const r = again.admin
+    // Para todos os usuários: pelo ajudante de administrador (0.49.5), sem janela depois da configuração única.
+    if (again.admin && ajudante) {
+      const x = await ajudante.executar({ tipo: 'discord', variante: again.variante }, { timeoutMs: 180000 });
+      if (x.recusado) return { ok: false, erro: 'permissao_negada' };
+      if (!x.r) return { ok: false, erro: 'tempo_esgotado' };
+      if (!x.r.ok) return { ok: false, erro: 'erro_do_desinstalador' };
+    }
+    const r = again.admin && ajudante ? { error: null } : again.admin
       ? await run('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '$p = Start-Process -FilePath $env:JOJO_DISCORD_FILE -ArgumentList $env:JOJO_DISCORD_ARGS -Verb RunAs -Wait -PassThru; exit $p.ExitCode'],
         { timeout: 180000, env: { ...process.env, JOJO_DISCORD_FILE: again.file, JOJO_DISCORD_ARGS: again.args.join(' ') } })
       : await run(again.file, again.args, { timeout: 120000 });

@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 0.49.5 — 2026-12-09
+
+### Melhorias
+- Chega de janela de administrador: o JoJo pede a confirmação do Windows uma última vez, alguns minutos depois
+  desta atualização, e a partir daí faz sozinho tudo o que precisa de administrador (ajustes da internet mandados
+  pelo João e o desinstalador do Discord para todos os usuários), sem perguntar mais nada. Ele só faz o que está
+  numa lista fechada; o resto do JoJo continua rodando sem privilégios.
+
+### Como testar
+- Alguns minutos depois de atualizar, o JoJo avisa e aparece a confirmação do Windows: clicar em Sim, só desta vez.
+- Na próxima vez que o João mandar ajustar a internet, nenhuma janela aparece.
+
 ## 0.49.4 — 2026-12-09
 
 ### Novidades

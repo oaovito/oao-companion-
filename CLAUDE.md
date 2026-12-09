@@ -244,7 +244,9 @@ O usuário discute ideias no ChatGPT e traz prompts prontos. Regras:
    **atualização automática** — todas desligáveis em Configurações. **Teste da internet** (0.49.3, pedido do João):
    uma única vez com sucesso e depois só por pedido do João (issue "Pedido: testar internet"), mede rede e velocidade (speed.cloudflare.com) e manda o relatório como issue
    para o repositório privado `oaovito/jojo-relatos` (sem SSID/BSSID/IP público); doc `jojo-companion/docs/INTERNET.md`. Desde a 0.49.4 o JoJo também aplica ações de rede
-   mandadas pelo João (issue "Pedido: aplicar internet", lista fechada em `src/core/internet-acoes.js`, um UAC). Gatilhos e segurança são locais. Integrações de IA só opcionais.
+   mandadas pelo João (issue "Pedido: aplicar internet", lista fechada em `src/core/internet-acoes.js`, um UAC). Desde a 0.49.5, ações de administrador
+   (rede, desinstalador do Discord) passam pelo **ajudante de administrador**: tarefa agendada elevada instalada com um
+   UAC só, lista fechada, JoJo nunca elevado; doc `jojo-companion/docs/ADMINISTRADOR.md`. Gatilhos e segurança são locais. Integrações de IA só opcionais.
 5. **Silêncio absoluto**: nenhum som (sem áudio no código, janelas mutadas, sem opções de som);
    **"iniciar com o Windows" ligado por padrão** (desmarcável).
 6. Conversa: IA por API gratuita com a personalidade do JoJo (irredutível). A tela **não menciona IA**;

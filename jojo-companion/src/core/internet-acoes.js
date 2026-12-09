@@ -50,18 +50,34 @@ const PARTES = {
   ],
 };
 
-/** Script do PowerShell 5.1 que roda elevado. `saida` é o caminho do JSON de resultado. */
-export function scriptAdmin(ids, saida) {
+// Ordem segura: energia (reinicia a placa) → driver → DNS → limpar/renovar por último.
+const ORDEM_ADMIN = ['energia-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns'];
+
+/**
+ * Corpo das ações de administrador: monta `$r` com o resultado. Com `ids`, só as escolhidas; sem `ids` (ajudante
+ * de administrador, 0.49.5), todas as da lista fechada, cada uma só se `$acoes` (vindo do pedido) a contém.
+ */
+export function corpoAdmin(ids = null) {
   const linhas = [
-    '$ErrorActionPreference = "Continue"',
     '$r = [ordered]@{ inicio = (Get-Date).ToString("o") }',
     '$ad = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq "Up" } | Select-Object -First 1).NetAdapter',
     'if (-not $ad) { $r.erro = "nenhuma placa de rede com internet" } else {',
     '$r.placa = "$($ad.InterfaceDescription) ($($ad.PhysicalMediaType))"',
   ];
-  // Ordem segura: energia (reinicia a placa) → driver → DNS → limpar/renovar por último.
-  for (const id of ['energia-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns']) if (ids.includes(id)) linhas.push(...PARTES[id]);
+  for (const id of ORDEM_ADMIN) {
+    if (ids) { if (ids.includes(id)) linhas.push(...PARTES[id]); continue; }
+    linhas.push(`if ($acoes -contains '${id}') {`, ...PARTES[id], '}');
+  }
   linhas.push('}', '$r.fim = (Get-Date).ToString("o")');
+  return linhas;
+}
+
+/** Ids das ações que pedem administrador, na ordem em que rodam. */
+export const ACOES_ADMIN = Object.freeze(ORDEM_ADMIN.filter((id) => ACOES_INTERNET[id]?.admin));
+
+/** Script do PowerShell 5.1 que roda elevado. `saida` é o caminho do JSON de resultado. */
+export function scriptAdmin(ids, saida) {
+  const linhas = ['$ErrorActionPreference = "Continue"', ...corpoAdmin(ids)];
   linhas.push(`[System.IO.File]::WriteAllText('${String(saida).replace(/'/g, "''")}', (ConvertTo-Json -Depth 4 -InputObject $r), [System.Text.UTF8Encoding]::new($false))`);
   return linhas.join('\n');
 }

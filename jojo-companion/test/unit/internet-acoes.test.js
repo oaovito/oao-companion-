@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { ACOES_INTERNET, acoesDoPedido, scriptAdmin, relatorioAcoes, resumirMonitor, relatorioMonitor } from '../../src/core/internet-acoes.js';
 import { listarPedidos } from '../../src/core/relatos.js';
-import { createInternetService, FALA_AVISO, FALA_FEITO, FALA_RECUSOU } from '../../src/main/internet-service.js';
+import { createInternetService, FALA_AVISO, FALA_AVISO_SEM_JANELA, FALA_FEITO, FALA_RECUSOU } from '../../src/main/internet-service.js';
+import { createAjudanteAdmin } from '../../src/main/admin-ajudante.js';
+import { AJUDANTE_TAREFA } from '../../src/core/admin-ajudante.js';
 
 test('pedido: só ações da lista fechada, nada de comando livre', () => {
   assert.deepEqual(acoesDoPedido('- energia-cabo\n- dns-cloudflare\n- limpar-dns\n- driver-rede\n- monitor-24h\n- rm -rf / ; format c:'),
@@ -44,18 +46,43 @@ test('pedidos: testar e aplicar, outros ignorados', async () => {
   assert.deepEqual(await listarPedidos({ fetch, cfg: { repo: 'a/b', token: 't' } }), [{ numero: 8, tipo: 'testar', corpo: '' }, { numero: 9, tipo: 'aplicar', corpo: 'energia-cabo' }]);
 });
 
+// Windows de mentira: o "UAC" instala o ajudante (copia o script para a pasta do sistema) e atende a fila;
+// depois disso, `schtasks /run` atende a fila sem janela nenhuma.
 function servico({ uac = 'ok', ocupado = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jojo-acao-'));
-  const timers = [], falas = [], comentarios = [], fechadas = [], execs = [];
+  const programData = fs.mkdtempSync(path.join(os.tmpdir(), 'jojo-pd-'));
+  const timers = [], falas = [], comentarios = [], fechadas = [], execs = [], tarefas = [];
   let agora = Date.parse('2026-12-09T15:00:00Z');
+  let tarefa = false;
   const companion = { fullscreenHidden: ocupado, work: false, internetFalar: (t) => { falas.push(t); return true; } };
   const sistema = { adaptador: { midia: '802.3', adaptador: 'Realtek PCIe GbE', velocidade: '1 Gbps' }, pings: { roteador: [1, 1], '1.1.1.1': [9, 9], '8.8.8.8': [17, 17] } };
+  const fila = path.join(dir, 'ajudante');
+  const atenderFila = () => {
+    for (const f of fs.readdirSync(fila).filter((x) => /^pedido-/.test(x))) {
+      const p = JSON.parse(fs.readFileSync(path.join(fila, f), 'utf8'));
+      fs.rmSync(path.join(fila, f));
+      fs.writeFileSync(path.join(fila, f.replace('pedido-', 'resultado-')), JSON.stringify({ acoes: p.acoes, placa: 'Realtek (802.3)', energia: ['Green Ethernet: Enabled -> Disabled'], dns: 'Cloudflare 1.1.1.1, 1.0.0.1' }));
+    }
+  };
   const execFile = (cmd, args, opts, cb) => {
+    if (cmd === 'schtasks.exe') {
+      tarefas.push(args.join(' '));
+      if (!tarefa) return cb(Object.assign(new Error('não existe'), { code: 1 }), '');
+      if (args[0] === '/run') atenderFila();
+      return cb(null, '');
+    }
     const script = Buffer.from(args.at(-1), 'base64').toString('utf16le');
     if (/Start-Process/.test(script)) {
-      execs.push({ script, env: opts.env.JOJO_ACAO_SCRIPT, conteudo: fs.readFileSync(opts.env.JOJO_ACAO_SCRIPT, 'utf8') });
+      const inst = opts.env.JOJO_AJUDANTE_SCRIPT;
+      execs.push({ script, inst, conteudo: fs.readFileSync(inst, 'utf8'), ajudante: fs.readFileSync(path.join(fila, 'ajudante.ps1'), 'utf8') });
       if (uac === 'recusa') return cb(Object.assign(new Error('x'), { code: 1223 }), '');
-      fs.writeFileSync(path.join(dir, 'internet', 'aplicar-resultado.json'), JSON.stringify({ placa: 'Realtek (802.3)', energia: ['Green Ethernet: Enabled -> Disabled'], dns: 'Cloudflare 1.1.1.1, 1.0.0.1' }));
+      const pasta = path.join(programData, 'JoJo Companion', 'Ajudante');
+      fs.mkdirSync(pasta, { recursive: true });
+      fs.copyFileSync(path.join(fila, 'ajudante.ps1'), path.join(pasta, 'ajudante.ps1'));
+      fs.writeFileSync(path.join(pasta, 'config.json'), JSON.stringify({ fila }));
+      fs.writeFileSync(path.join(fila, 'instalacao.json'), '\ufeff' + JSON.stringify({ ok: true }));
+      tarefa = true;
+      atenderFila();
       return cb(null, '');
     }
     cb(null, JSON.stringify(/Get-NetIPConfiguration/.test(script) ? sistema : [12, 12]));
@@ -65,11 +92,13 @@ function servico({ uac = 'ok', ocupado = false } = {}) {
     if (o.method === 'PATCH') { fechadas.push(url); return { ok: true, json: async () => ({}) }; }
     return { ok: true, json: async () => ({ number: 1 }) };
   };
+  const later = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  const ajudante = createAjudanteAdmin({ userData: dir, execFile, platform: 'win32', programData, usuario: 'PC-MANU\\Manu', esperar: async () => {}, now: () => agora, later });
   const s = createInternetService({ userData: dir, desktop: null, companion, fetch, versao: '0.49.4', platform: 'win32', execFile,
     relatos: { repo: 'oaovito/jojo-relatos', token: 'github_pat_x' }, dnsMedir: async () => [{ dominio: 'google.com', ms: 12 }],
-    velocidadeMedir: async () => ({ downloadMbps: 400, uploadMbps: 200 }), later: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-    now: () => agora, esperar: async () => {}, conectar: async () => 11 });
-  return { s, dir, timers, falas, comentarios, fechadas, execs, companion, avancar: (ms) => { agora += ms; } };
+    velocidadeMedir: async () => ({ downloadMbps: 400, uploadMbps: 200 }), later,
+    now: () => agora, esperar: async () => {}, conectar: async () => 11, ajudante });
+  return { s, ajudante, dir, fila, programData, timers, falas, comentarios, fechadas, execs, tarefas, companion, avancar: (ms) => { agora += ms; } };
 }
 
 test('aplicar: avisa, uma confirmação de administrador, testa de novo e responde no pedido', async () => {
@@ -77,11 +106,25 @@ test('aplicar: avisa, uma confirmação de administrador, testa de novo e respon
   const ok = await x.s.aplicar({ numero: 9, corpo: '- energia-cabo\n- dns-cloudflare\n- limpar-dns' });
   assert.equal(ok, true);
   assert.equal(x.execs.length, 1, 'um UAC só');
-  assert.match(x.execs[0].conteudo, /Energy\.\?Efficient[\s\S]*1\.1\.1\.1[\s\S]*Clear-DnsClientCache/);
+  assert.match(x.execs[0].ajudante, /Energy\.\?Efficient[\s\S]*1\.1\.1\.1[\s\S]*Clear-DnsClientCache/);
+  assert.match(x.execs[0].conteudo, /-RunLevel Highest[\s\S]*Register-ScheduledTask/);
   assert.match(x.execs[0].script, /-Verb RunAs/);
   assert.deepEqual(x.falas, [FALA_AVISO, FALA_FEITO]);
   assert.match(x.comentarios[0].body, /AÇÕES APLICADAS[\s\S]*Green Ethernet: Enabled -> Disabled[\s\S]*TESTE DA INTERNET/);
   assert.equal(x.fechadas.length, 1);
+  assert.deepEqual(fs.readdirSync(x.fila).filter((f) => /^(pedido|resultado)-/.test(f)), [], 'fila limpa');
+});
+
+test('aplicar de novo com o ajudante instalado: nenhuma janela de administrador', async () => {
+  const x = servico();
+  await x.s.aplicar({ numero: 9, corpo: 'energia-cabo' });
+  assert.equal(x.execs.length, 1);
+  const ok = await x.s.aplicar({ numero: 12, corpo: 'dns-google\nlimpar-dns' });
+  assert.equal(ok, true);
+  assert.equal(x.execs.length, 1, 'segunda vez sem UAC');
+  assert.ok(x.tarefas.includes(`/run /tn ${AJUDANTE_TAREFA}`));
+  assert.equal(x.falas.at(-2), FALA_AVISO_SEM_JANELA);
+  assert.match(x.comentarios.at(-1).body, /AÇÕES APLICADAS/);
 });
 
 test('aplicar: recusou o UAC → relata e o JoJo reclama', async () => {

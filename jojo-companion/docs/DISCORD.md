@@ -41,7 +41,8 @@ na conversa.
   `DiscordCanary`; qualquer outro formato é recusado e vira falha registrada.
 - Nenhuma pasta é apagada pelo JoJo. Dados de conta (`%APPDATA%\discord`), outros
   programas e arquivos da usuária não são tocados.
-- Instalação para todos os usuários: o pedido de administrador é o do Windows
+- Instalação para todos os usuários: desde a 0.49.5 vai pelo ajudante de administrador (`docs/ADMINISTRADOR.md`),
+  que só roda o `Update.exe --uninstall` registrado e assinado pela Discord; sem o ajudante, o pedido é o do Windows
   (UAC), visível. Recusado: o processo é encerrado, o erro vai para o histórico
   e ele avisa.
 - Desinstalação falhou: processo encerrado, erro registrado, aviso na voz dele
