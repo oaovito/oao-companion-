@@ -19,7 +19,7 @@ test('pedido: só a lista fechada passa para a fila', () => {
 test('ajudante: nenhum comando vindo da fila, só ids conhecidos e o desinstalador assinado do Discord', () => {
   const s = scriptAjudante();
   assert.doesNotMatch(s, /Invoke-Expression|\biex\b|& \$p|ScriptBlock\]::Create/);
-  assert.match(s, /\$validas = @\('energia-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns'\)/);
+  assert.match(s, /\$validas = @\('energia-cabo', 'energia-wifi', 'preferir-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns'\)/);
   assert.match(s, /Where-Object \{ \$validas -contains \$_ \}/);
   assert.match(s, /\^\[a-z0-9-\]\{6,40\}\$/, 'id do pedido sem caminho');
   assert.match(s, /Get-AuthenticodeSignature[\s\S]*-notmatch "Discord"/);

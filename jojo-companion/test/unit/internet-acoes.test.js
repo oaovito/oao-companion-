@@ -26,8 +26,20 @@ test('script de administrador: só as partes pedidas, na ordem segura, resultado
 
 test('relatório das ações e recusa do UAC', () => {
   const t = relatorioAcoes(['energia-cabo', 'dns-cloudflare', 'limpar-dns', 'monitor-24h'], { placa: 'Realtek (802.3)', energia: ['Green Ethernet: Enabled -> Disabled'], dns: 'Cloudflare 1.1.1.1, 1.0.0.1', limpar: 'ok' });
-  assert.match(t, /Green Ethernet: Enabled -> Disabled/); assert.match(t, /DNS: Cloudflare/); assert.match(t, /Monitor de 24 horas: começou/);
+  assert.match(t, /Green Ethernet: Enabled -> Disabled/); assert.match(t, /DNS:\n- Cloudflare/); assert.match(t, /Monitor de 24 horas: começou/);
   assert.match(relatorioAcoes(['dns-google'], null, { recusado: true }), /recusada/);
+});
+
+test('Wi-Fi em desempenho máximo, preferência pelo cabo e DNS em todas as placas (0.49.6)', () => {
+  assert.deepEqual(acoesDoPedido('- energia-wifi\n- dns-cloudflare\n- preferir-cabo\n- limpar-dns'), ['dns-cloudflare', 'energia-wifi', 'preferir-cabo', 'limpar-dns']);
+  const s = scriptAdmin(['limpar-dns', 'dns-cloudflare', 'preferir-cabo', 'energia-wifi'], 'x');
+  assert.ok(s.indexOf('MIMO Power') < s.indexOf('InterfaceMetric') && s.indexOf('InterfaceMetric') < s.indexOf('1.1.1.1') && s.indexOf('1.1.1.1') < s.indexOf('Clear-DnsClientCache'));
+  assert.match(s, /powercfg\.exe \/setdcvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0/);
+  assert.match(s, /\$m = if \(\$wifi\) \{ 50 \} else \{ 10 \}/);
+  assert.match(s, /foreach \(\$a in \$fis\) \{ try \{ Set-DnsClientServerAddress -InterfaceIndex \$a\.ifIndex/);
+  assert.doesNotMatch(s, /Energy\.\?Efficient|Restart-NetAdapter -Name \$ad/, 'sem mexer na placa do cabo');
+  const t = relatorioAcoes(['energia-wifi', 'preferir-cabo', 'dns-cloudflare'], { placa: 'MediaTek (802.11)', wifi: ['Power Saving Mode: Enabled -> Disabled'], cabo: ['Realtek: prioridade 10', 'Realtek: roteador 192.168.3.1'], dns: ['Realtek: Cloudflare', 'MediaTek: Cloudflare'] });
+  assert.match(t, /Wi-Fi em desempenho máximo:\n- Power Saving Mode/); assert.match(t, /Preferência pelo cabo:\n- Realtek: prioridade 10/); assert.match(t, /- MediaTek: Cloudflare/);
 });
 
 test('monitor: quedas seguidas viram uma queda, latência e DNS resumidos', () => {

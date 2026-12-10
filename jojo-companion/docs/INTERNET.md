@@ -38,7 +38,10 @@ resultado chega ao João. Decisão do João no mesmo dia: envio automático por 
 Ordem do João em 09/12/2026 ("Aplica tudo pra otimizar"). Issue no `jojo-relatos` com título "Pedido: aplicar
 internet" e os ids das ações no texto; só a lista fechada de `src/core/internet-acoes.js` vale (nada de comando livre):
 `energia-cabo`, `dns-cloudflare`, `dns-google`, `dns-automatico`, `limpar-dns`, `driver-rede` (Windows Update) e
-`monitor-24h`. Desde a 0.49.5 as de administrador vão pelo ajudante de administrador (`docs/ADMINISTRADOR.md`):
+`monitor-24h`. Na 0.49.6 (João, 10/12/2026: o teste depois das ações saiu pelo Wi-Fi, com outro roteador e DNS):
+`energia-wifi` (economia de energia do rádio Wi-Fi e do plano de energia desligadas, Wi-Fi reiniciado se mudou),
+`preferir-cabo` (métrica IPv4 10 no cabo e 50 no Wi-Fi; relata o roteador de cada placa, IP 169.254 = DHCP falhou)
+e os `dns-*` valem para todas as placas físicas ligadas. Desde a 0.49.5 as de administrador vão pelo ajudante de administrador (`docs/ADMINISTRADOR.md`):
 sem janela depois da configuração única; sem o ajudante, a própria ação o instala numa confirmação do UAC
 (recusa = código 1223, relatada). Espera tela cheia/modo Trabalho; avisa antes (fala), testa de
 novo depois e comenta o resultado no pedido. Monitor: conexão TCP a 1.1.1.1/8.8.8.8:443 por minuto e DNS a cada

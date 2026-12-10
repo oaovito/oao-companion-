@@ -8,6 +8,8 @@ export const ACOES_INTERNET = Object.freeze({
   'dns-cloudflare': { admin: true, nome: 'DNS do PC fixo em Cloudflare (1.1.1.1 e 1.0.0.1)' },
   'dns-google': { admin: true, nome: 'DNS do PC fixo em Google (8.8.8.8 e 8.8.4.4)' },
   'dns-automatico': { admin: true, nome: 'DNS do PC de volta para o automático do roteador' },
+  'energia-wifi': { admin: true, nome: 'Wi-Fi em desempenho máximo: desligar a economia de energia do rádio e do plano de energia' },
+  'preferir-cabo': { admin: true, nome: 'Dar preferência ao cabo quando ele tiver internet (Wi-Fi fica de reserva)' },
   'limpar-dns': { admin: true, nome: 'Limpar o cache de DNS e renovar o IP' },
   'driver-rede': { admin: true, nome: 'Procurar e instalar driver novo da placa de rede pelo Windows Update' },
   'monitor-24h': { admin: false, nome: 'Monitorar a conexão por 24 horas e relatar cada queda' },
@@ -34,10 +36,48 @@ const PARTES = {
     'try { $pm = Get-NetAdapterPowerManagement -Name $ad.Name -ErrorAction Stop; if ($pm.AllowComputerToTurnOffDevice -eq "Enabled") { $pm.AllowComputerToTurnOffDevice = "Disabled"; $pm | Set-NetAdapterPowerManagement -ErrorAction Stop; $r.energia += "Windows desligar a placa: Enabled -> Disabled" } else { $r.energia += "Windows desligar a placa: $($pm.AllowComputerToTurnOffDevice)" } } catch { $r.energia += "Windows desligar a placa: ERRO $($_.Exception.Message)" }',
     'try { Restart-NetAdapter -Name $ad.Name -Confirm:$false -ErrorAction Stop; Start-Sleep -Seconds 8; $r.energia += "Placa reiniciada para valer" } catch { $r.energia += "Reiniciar a placa: ERRO $($_.Exception.Message)" }',
   ],
-  'dns-cloudflare': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @("1.1.1.1","1.0.0.1") -ErrorAction Stop; $r.dns = "Cloudflare 1.1.1.1, 1.0.0.1" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
-  'dns-google': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @("8.8.8.8","8.8.4.4") -ErrorAction Stop; $r.dns = "Google 8.8.8.8, 8.8.4.4" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
-  'dns-automatico': ['try { Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ResetServerAddresses -ErrorAction Stop; $r.dns = "automático (roteador)" } catch { $r.dns = "ERRO $($_.Exception.Message)" }'],
+  'dns-cloudflare': [
+    '$fis = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" })',
+    '$r.dns = @()',
+    'foreach ($a in $fis) { try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @("1.1.1.1","1.0.0.1") -ErrorAction Stop; $r.dns += "$($a.InterfaceDescription): Cloudflare 1.1.1.1, 1.0.0.1" } catch { $r.dns += "$($a.InterfaceDescription): ERRO $($_.Exception.Message)" } }',
+  ],
+  'dns-google': [
+    '$fis = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" })',
+    '$r.dns = @()',
+    'foreach ($a in $fis) { try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @("8.8.8.8","8.8.4.4") -ErrorAction Stop; $r.dns += "$($a.InterfaceDescription): Google 8.8.8.8, 8.8.4.4" } catch { $r.dns += "$($a.InterfaceDescription): ERRO $($_.Exception.Message)" } }',
+  ],
+  'dns-automatico': [
+    '$fis = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" })',
+    '$r.dns = @()',
+    'foreach ($a in $fis) { try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction Stop; $r.dns += "$($a.InterfaceDescription): automático (roteador)" } catch { $r.dns += "$($a.InterfaceDescription): ERRO $($_.Exception.Message)" } }',
+  ],
   'limpar-dns': ['try { Clear-DnsClientCache; ipconfig /renew | Out-Null; $r.limpar = "cache de DNS limpo e IP renovado" } catch { $r.limpar = "ERRO $($_.Exception.Message)" }'],
+  'energia-wifi': [
+    '$r.wifi = @()',
+    'foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" -and ($_.PhysicalMediaType -match "802\\.11|Wireless" -or $_.InterfaceDescription -match "Wi-?Fi|Wireless|WLAN") })) {',
+    '  $mudou = $false',
+    '  foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name | Where-Object { $_.DisplayName -match "Power Sav|MIMO Power|Leisure|Economia de energia|U-?APSD" })) {',
+    '    $off = $p.ValidDisplayValues | Where-Object { $_ -match "(Disabled|Desativad|Desabilitad|^Off|Deslig|No SMPS|Max(imum)? Performance|Desempenho)" } | Select-Object -First 1',
+    '    if ($off -and $p.DisplayValue -ne $off) { try { Set-NetAdapterAdvancedProperty -Name $a.Name -DisplayName $p.DisplayName -DisplayValue $off -NoRestart -ErrorAction Stop; $mudou = $true; $r.wifi += "$($p.DisplayName): $($p.DisplayValue) -> $off" } catch { $r.wifi += "$($p.DisplayName): ERRO $($_.Exception.Message)" } }',
+    '    elseif ($off) { $r.wifi += "$($p.DisplayName): já estava $off" }',
+    '  }',
+    '  try { $pm = Get-NetAdapterPowerManagement -Name $a.Name -ErrorAction Stop; if ($pm.AllowComputerToTurnOffDevice -eq "Enabled") { $pm.AllowComputerToTurnOffDevice = "Disabled"; $pm | Set-NetAdapterPowerManagement -ErrorAction Stop; $r.wifi += "Windows desligar o Wi-Fi: Enabled -> Disabled" } } catch { $r.wifi += "Windows desligar o Wi-Fi: ERRO $($_.Exception.Message)" }',
+    '  if ($mudou) { try { Restart-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction Stop; Start-Sleep -Seconds 10; $r.wifi += "Wi-Fi reiniciado para valer" } catch { $r.wifi += "Reiniciar o Wi-Fi: ERRO $($_.Exception.Message)" } }',
+    '}',
+    'try { & powercfg.exe /setacvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0 | Out-Null; & powercfg.exe /setdcvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0 | Out-Null; & powercfg.exe /setactive SCHEME_CURRENT | Out-Null; $r.wifi += "Plano de energia do Wi-Fi: desempenho máximo na tomada e na bateria" } catch { $r.wifi += "Plano de energia do Wi-Fi: ERRO $($_.Exception.Message)" }',
+  ],
+  'preferir-cabo': [
+    '$r.cabo = @()',
+    'foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq "Up" })) {',
+    '  $wifi = ($a.PhysicalMediaType -match "802\\.11|Wireless" -or $a.InterfaceDescription -match "Wi-?Fi|Wireless|WLAN")',
+    '  $m = if ($wifi) { 50 } else { 10 }',
+    '  try { Set-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -AutomaticMetric Disabled -InterfaceMetric $m -ErrorAction Stop; $r.cabo += "$($a.InterfaceDescription): prioridade $m" } catch { $r.cabo += "$($a.InterfaceDescription): ERRO $($_.Exception.Message)" }',
+    '  $c = Get-NetIPConfiguration -InterfaceIndex $a.ifIndex',
+    '  $gw = [string]($c.IPv4DefaultGateway | Select-Object -First 1).NextHop',
+    '  $ip = [string]($c.IPv4Address | Select-Object -First 1).IPAddress',
+    '  $r.cabo += "$($a.InterfaceDescription): " + $(if ($gw) { "roteador $gw" } elseif ($ip -like "169.254.*") { "SEM IP do roteador (169.254, DHCP falhou)" } else { "sem caminho para a internet (sem gateway)" })',
+    '}',
+  ],
   'driver-rede': [
     'try {',
     '  $s = New-Object -ComObject Microsoft.Update.Session; $busca = $s.CreateUpdateSearcher(); $res = $busca.Search("IsInstalled=0 and Type=\'Driver\'")',
@@ -51,7 +91,7 @@ const PARTES = {
 };
 
 // Ordem segura: energia (reinicia a placa) → driver → DNS → limpar/renovar por último.
-const ORDEM_ADMIN = ['energia-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns'];
+const ORDEM_ADMIN = ['energia-cabo', 'energia-wifi', 'preferir-cabo', 'driver-rede', 'dns-cloudflare', 'dns-google', 'dns-automatico', 'limpar-dns'];
 
 /**
  * Corpo das ações de administrador: monta `$r` com o resultado. Com `ids`, só as escolhidas; sem `ids` (ajudante
@@ -90,8 +130,10 @@ export function relatorioAcoes(ids, r, { recusado = false } = {}) {
   else {
     if (r?.placa) L.push(`Placa: ${r.placa}`);
     if (ids.includes('energia-cabo')) { L.push('Economia de energia da placa:'); for (const x of [].concat(r?.energia || ['nada encontrado'])) L.push(`- ${x}`); }
+    if (ids.includes('energia-wifi')) { L.push('Wi-Fi em desempenho máximo:'); for (const x of [].concat(r?.wifi || ['nada encontrado'])) L.push(`- ${x}`); }
+    if (ids.includes('preferir-cabo')) { L.push('Preferência pelo cabo:'); for (const x of [].concat(r?.cabo || ['nada encontrado'])) L.push(`- ${x}`); }
     if (ids.includes('driver-rede')) L.push(`Driver: ${r?.driver || 'sem resposta'}`);
-    if (ids.some((x) => x.startsWith('dns-'))) L.push(`DNS: ${r?.dns || 'sem resposta'}`);
+    if (ids.some((x) => x.startsWith('dns-'))) { L.push('DNS:'); for (const x of [].concat(r?.dns || ['sem resposta'])) L.push(`- ${x}`); }
     if (ids.includes('limpar-dns')) L.push(`Limpeza: ${r?.limpar || 'sem resposta'}`);
   }
   if (ids.includes('monitor-24h')) L.push('', 'Monitor de 24 horas: começou agora; o relatório das quedas chega neste pedido quando terminar.');

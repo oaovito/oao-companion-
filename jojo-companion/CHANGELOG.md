@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 0.49.6 — 2026-12-10
+
+### Melhorias
+- O JoJo também arruma o Wi-Fi quando o João manda: desliga a economia de energia do rádio do Wi-Fi e do plano de
+  energia (que deixam a conexão lenta e instável) e fixa o DNS confiável em todas as placas de rede, não só na que
+  está em uso.
+- Cabo na frente: quando o cabo tiver internet, o PC usa ele primeiro e o Wi-Fi fica de reserva. O relatório para
+  o João diz se o cabo está recebendo endereço do roteador.
+
+### Como testar
+- Quando o João mandar, o JoJo avisa, o Wi-Fi pisca alguns segundos e nenhuma janela aparece (ou uma confirmação
+  do Windows, só uma vez, para o ajudante pegar as ações novas).
+
 ## 0.49.5 — 2026-12-09
 
 ### Melhorias
