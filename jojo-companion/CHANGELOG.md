@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.49.7 — 2026-12-11
+
+### Correções
+- A atualização do ajudante de administrador não falha mais com "acesso negado": o JoJo troca os arquivos antigos
+  do ajudante com segurança. Os ajustes do Wi-Fi e do cabo da 0.49.6 agora chegam ao PC.
+
+### Como testar
+- Quando o João mandar ajustar a internet, aparece a confirmação do Windows uma vez (clicar em Sim) e o resultado
+  volta para ele sem erro.
+
 ## 0.49.6 — 2026-12-10
 
 ### Melhorias

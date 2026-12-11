@@ -34,6 +34,11 @@ test('instalação: pasta protegida, tarefa elevada sob demanda e só para ela',
   assert.match(s, /-UserId 'PC-MANU\\Manu' -LogonType Interactive -RunLevel Highest/);
   assert.match(s, /-TaskPath '\\JoJo Companion\\' -TaskName 'Ajudante'/);
   assert.doesNotMatch(s, /New-ScheduledTaskTrigger/, 'sem gatilho: só roda quando o JoJo pede');
+  // 0.49.7: atualizar o ajudante não cai mais em "acesso negado" no arquivo antigo, e o erro diz se houve administrador.
+  assert.match(s, /IsInRole\(\[Security\.Principal\.WindowsBuiltInRole\]::Administrator\)/);
+  assert.ok(s.indexOf('takeown.exe /F $velho /A') < s.indexOf('Copy-Item'), 'toma posse do antigo antes de copiar');
+  assert.ok(s.indexOf('schtasks.exe /end') < s.indexOf('Remove-Item -LiteralPath $velho'), 'para o ajudante antigo antes de apagar');
+  assert.match(s, /\(admin: " \+ \$res\.admin \+ "; dono: "/);
   assert.match(s, /\$fila = 'C:\\Users\\Manu D''Ávila\\/, 'apóstrofo escapado');
   assert.throws(() => scriptInstalacao({ origem: 'C:\\a"b', fila: 'C:\\f', usuario: 'PC\\M', saida: 'C:\\s' }));
   assert.throws(() => scriptInstalacao({ origem: 'C:\\a', fila: 'C:\\f', usuario: "PC\\M'; calc", saida: 'C:\\s' }));

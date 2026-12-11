@@ -33,3 +33,9 @@ quem digitar a senha de administrador nessa hora autoriza; nesse caso as ações
 ## Remover
 Como administrador: `schtasks /delete /tn "\JoJo Companion\Ajudante" /f` e apagar
 `%ProgramData%\JoJo Companion`.
+
+## Atualização do ajudante (0.49.7)
+Na 0.49.6, no PC dela, a troca do `ajudante.ps1` antigo caiu com "acesso negado". Agora a instalação confere se a
+janela deu administrador de verdade (senão o erro diz isso), para a tarefa antiga, toma posse do `ajudante.ps1` e
+do `config.json` antigos (`takeown /A`, `icacls /reset`), apaga e copia de novo. Se falhar mesmo assim, o erro
+traz `admin` e o dono do arquivo para o relatório.
