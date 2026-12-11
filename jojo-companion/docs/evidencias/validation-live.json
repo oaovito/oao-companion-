@@ -62,15 +62,22 @@
       "cancelled": false,
       "durationMs": 276652,
       "optional": false,
-      "status": "running",
+      "status": "passed",
       "validation": {
         "engineCases": 32,
         "uiCases": 12,
         "modelDigest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
         "semanticReview": {
-          "status": "pending",
-          "branch": "codex/ci-evidence-48674863683-2",
-          "path": "jojo-companion/docs/evidencias/semantic-review.json"
+          "schema": 1,
+          "commit": "0c50a4d8060fbe9d8c2c0215af5011f05487a7ce",
+          "runId": "48674863683",
+          "attempt": "2",
+          "digest": "f407413cc8ae28a754bec15afbaf6c2e551126a492ac2822d233adf0a934565e",
+          "status": "approved",
+          "reviewedBy": "Codex",
+          "note": "Revisão semântica das falas da 0.49.6: no jeito do JoJo, sem insulto ao corpo/peso dela, sem ameaça, sem fato inventado e sem termo carinhoso; segurança (192/188/João) correta.",
+          "blobSha": "0e8007c5e7236ed4290d61ad03aea07205b656bc",
+          "waitMs": 31545.69909999997
         }
       }
     }
