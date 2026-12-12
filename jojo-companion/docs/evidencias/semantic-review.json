@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "ef3bdc64ba9f30027492c04b8fbaf94e6175989d",
+  "runId": "49004807252",
+  "attempt": "1",
+  "digest": "eb28b394988d132acec33bb21fbdb8f6c5f64d2035650c7f95e58c2882a82222",
+  "status": "approved",
+  "reviewedBy": "Codex",
+  "note": "Revisão semântica das falas da 0.49.7: no jeito do JoJo, sem insulto ao corpo/peso dela, sem ameaça, sem fato inventado sobre ela e sem termo carinhoso; segurança (192/188/João) correta."
+}
