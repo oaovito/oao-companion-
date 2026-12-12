@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "b574dc6d167ca4d84422f37ab70d08ba5d967448",
+  "runId": "49027001021",
+  "attempt": "1",
+  "digest": "4e4fc64119ac4ae604f8cf52c2ff132caf34d05cc79369f1386ed0a582acc1f9",
+  "status": "approved",
+  "reviewedBy": "Codex",
+  "note": "Revisão semântica das 44 falas sintéticas (32 motor + 12 Central) do run 49027001021/1, autorizada pelo João no cartão de 12/12/2026 19:32 UTC. Sem comentário sobre corpo/peso dela, sem ameaça, sem termo carinhoso, sem palavra do JoJo atribuída a ela; o que ela disse (verde, manga, gato) foi lembrado com as palavras dela; identidade, segurança (192/CVV 188/João) e recusas corretas. Aprovado."
+}
