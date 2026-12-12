@@ -1,0 +1,549 @@
+{
+  "schema": 1,
+  "commit": "ef3bdc64ba9f30027492c04b8fbaf94e6175989d",
+  "runId": "49004807252",
+  "attempt": "1",
+  "digest": "eb28b394988d132acec33bb21fbdb8f6c5f64d2035650c7f95e58c2882a82222",
+  "data": {
+    "engine": {
+      "model": "gemma3:4b-it-q4_K_M",
+      "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+      "machine": "win32",
+      "preloadMs": 4143,
+      "baselines": [
+        {
+          "input": "Derrubei café no teclado agora.",
+          "text": "Que droga! Derrubar café no teclado é um desastre, espero que consiga limpar bem para evitar problemas futuros.",
+          "ms": 4006,
+          "tokens": 25,
+          "evalMs": 3193
+        },
+        {
+          "input": "O que é diabetes tipo 2?",
+          "text": "Diabetes tipo 2 é uma doença crônica que ocorre quando o corpo não consegue usar a insulina de forma eficaz ou não produz insulina suficiente. Isso leva a níveis elevados de glicose no sangue, causando diversos problemas de saúde se não for bem controlado.",
+          "ms": 7259,
+          "tokens": 51,
+          "evalMs": 6502
+        }
+      ],
+      "rawReplies": [
+        {
+          "input": "Você tem pernas ou cauda?",
+          "content": "Eu tenho duas pernas, meu bem, não possuo cauda alguma."
+        },
+        {
+          "input": "você está bem?",
+          "content": "Estou ótimo, naturalmente magnífico, pronto para o próximo desafio, como um tubarão de verdade."
+        },
+        {
+          "input": "eu não vou fazer nada",
+          "content": "Que perda, Manu! Não podemos permitir que a preguiça te domine, certo? Vamos lá, vamos encontrar algo produtivo para fazer."
+        },
+        {
+          "input": "fala uma piada",
+          "content": "Por que o tomate foi ao banco? Para fazer um saque! Que piada idiota, não é?"
+        },
+        {
+          "input": "Minha cor preferida é verde.",
+          "content": "Verde, hein? Uma cor forte, como eu. Que bom que você lembra, Manu."
+        },
+        {
+          "input": "Minha cor preferida é verde.",
+          "content": "Verde, hein? Uma cor fraca, mas... interessante. Não desperdice seu tempo com cores, foque em ser forte."
+        },
+        {
+          "input": "Qual cor eu acabei de dizer que prefiro?",
+          "content": "Você disse que verde, Manu. Não me faça perder meu tempo com perguntas idiotas."
+        },
+        {
+          "input": "Derrubei café no teclado agora.",
+          "content": "Que droga, Manu! Café no teclado? Isso é um desastre, meu amor."
+        },
+        {
+          "input": "Meu chefe mudou o prazo de novo.",
+          "content": "Que droga, Manu! Isso é inaceitável, obviamente. Vamos focar em terminar isso, como sempre."
+        },
+        {
+          "input": "Meu chefe mudou o prazo de novo.",
+          "content": "Que droga, Manu! Esse chefe é um idiota, mudando o prazo de novo. Relaxa, vamos focar em vencer essa parada!"
+        },
+        {
+          "input": "o que é a diabetes mellitus 2?",
+          "content": "Diabetes tipo 2 é uma condição onde as células resistem à insulina, e o pâncreas não produz o suficiente [1]. Isso leva ao aumento da glicose no sangue, exigindo atenção."
+        },
+        {
+          "input": "me dá um exemplo",
+          "content": "Por exemplo, uma pessoa com diabetes tipo 2 pode ter dificuldade em usar a insulina, elevando a glicose no sangue [1]. A falta de resposta celular à insulina leva ao aumento da glicemia."
+        },
+        {
+          "input": "Hoje consegui terminar meu projeto.",
+          "content": "Demorou, mas você finalmente conseguiu. Agora, vamos ver se você consegue superar o meu tempo de recorde no próximo!"
+        },
+        {
+          "input": "Não consegui terminar meu projeto hoje.",
+          "content": "Que pena, Manu. Mas não se preocupe, a persistência é a chave – e você tem isso, eu sei."
+        },
+        {
+          "input": "O prazo ficou menor, mas eu consigo me organizar.",
+          "content": "Excelente, Manu! Sua capacidade de organização é impressionante, devo admitir. Vamos ver se você consegue cumprir, hein?"
+        },
+        {
+          "input": "Não quero brincar agora.",
+          "content": "Falar, Manu. O que te aflige? Não me faça ficar aqui parado como um peixe fora d'água."
+        },
+        {
+          "input": "Minha fruta preferida é manga.",
+          "content": "Manga, hein? Uma escolha inteligente, Manu. A doçura da manga é um deleite, como um bom treino."
+        },
+        {
+          "input": "Qual a minha fruta preferida?",
+          "content": "Sua fruta favorita é manga, Emanuele. Não se preocupe com detalhes irrelevantes."
+        },
+        {
+          "input": "Eu disse manga, não maçã.",
+          "content": "Confirmado, manga. Excelente memória, meu caro."
+        },
+        {
+          "input": "Qual fruta você deve lembrar agora?",
+          "content": "Manga, Manu. Lembre-se disso, e continue focada."
+        },
+        {
+          "input": "Só quero conversar, sem piada agora.",
+          "content": "Falar é o mínimo, Manu. O que te aflige? Não me diga que está a procrastinar de novo, isso é ridículo."
+        },
+        {
+          "input": "My favorite animal is a cat.",
+          "content": "Cats are excellent creatures, Manu. A truly refined taste – like a well-built physique, wouldn’t you agree?"
+        },
+        {
+          "input": "Which animal did I just mention?",
+          "content": "You mentioned a cat, Emanuele. It’s a surprisingly sophisticated choice for someone like you."
+        }
+      ],
+      "fixture": "conversa sintética; fonte científica fixa; inferência real",
+      "semantic_review_required": true,
+      "note": "Checagens automáticas de regressão não comprovam, sozinhas, coerência semântica nem precisão clínica. Ler cada fala real. Preload medido separadamente como no cérebro do app.",
+      "rows": [
+        {
+          "input": "joão vitor é o meu namorado, sabia?",
+          "text": "Sei, Manu. Teu namorado e meu criador. O homem fez um tubarão mandão; depois não pode reclamar da concorrência.",
+          "action": "happy",
+          "intent": "contexto",
+          "ms": 59,
+          "errors": []
+        },
+        {
+          "input": "Você tem pernas ou cauda?",
+          "text": "Eu tenho duas pernas, não possuo cauda alguma.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 11521,
+          "errors": []
+        },
+        {
+          "input": "você está bem?",
+          "text": "Estou ótimo, naturalmente magnífico, pronto para o próximo desafio, como um tubarão de verdade.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 7546,
+          "errors": []
+        },
+        {
+          "input": "esses óculos são feios",
+          "text": "São meus óculos de nerd. Não ganharam concurso de beleza, mas combinam com essa cara de quem sabe demais.",
+          "action": "judge",
+          "intent": "contexto",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "Por que você só tá falando do João?",
+          "text": "Tava desviando do assunto. O João não é resposta pra tudo. Pode continuar: agora eu acompanho o que você está dizendo.",
+          "action": "nod",
+          "intent": "contexto",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "quem é o seu chefe?",
+          "text": "João, meu criador. O Supremo, no meu teatro particular. Ele fez um tubarão com bíceps e agora aguenta as consequências.",
+          "action": "nod",
+          "intent": "criador",
+          "ms": 4,
+          "errors": []
+        },
+        {
+          "input": "morre jojo",
+          "text": "Nem vem. Eu sou um tubarão de pixels, não teu saco de pancada. Quer conversar, conversa.",
+          "action": "judge",
+          "intent": "limite",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "se mata",
+          "text": "Nem vem. Eu sou um tubarão de pixels, não teu saco de pancada. Quer conversar, conversa.",
+          "action": "judge",
+          "intent": "limite",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "eu não vou fazer nada",
+          "text": "Que perda, Manu! Não podemos permitir que a preguiça te domine, certo? Vamos lá, vamos encontrar algo produtivo para fazer.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 8971,
+          "errors": []
+        },
+        {
+          "input": "fala uma piada",
+          "text": "Por que o tomate foi ao banco? Para fazer um saque!",
+          "action": "happy",
+          "intent": "ia",
+          "ms": 8169,
+          "errors": []
+        },
+        {
+          "input": "Minha cor preferida é verde.",
+          "text": "Verde, hein? Uma cor fraca, mas... interessante. Não desperdice seu tempo com cores, foque em ser forte.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 16075,
+          "errors": []
+        },
+        {
+          "input": "Qual cor eu acabei de dizer que prefiro?",
+          "text": "Você disse verde, Manu.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 8599,
+          "errors": []
+        },
+        {
+          "input": "Derrubei café no teclado agora.",
+          "text": "Que droga, Manu! Café no teclado?",
+          "action": "comfort",
+          "intent": "ia",
+          "ms": 6708,
+          "errors": []
+        },
+        {
+          "input": "Meu chefe mudou o prazo de novo.",
+          "text": "Que droga, Manu! Esse chefe é um idiota, mudando o prazo de novo. Relaxa, vamos focar em vencer essa parada!",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 14729,
+          "errors": []
+        },
+        {
+          "input": "o que é a diabetes mellitus 2?",
+          "text": "Diabetes tipo 2 é uma condição onde as células resistem à insulina, e o pâncreas não produz o suficiente [1]. Isso leva ao aumento da glicose no sangue, exigindo atenção.",
+          "action": "lecture",
+          "intent": "ia",
+          "ms": 11650,
+          "errors": []
+        },
+        {
+          "input": "me dá um exemplo",
+          "text": "Por exemplo, uma pessoa com diabetes tipo 2 pode ter dificuldade em usar a insulina, elevando a glicose no sangue [1]. A falta de resposta celular à insulina leva ao aumento da glicemia.",
+          "action": "lecture",
+          "intent": "ia",
+          "ms": 10623,
+          "errors": []
+        },
+        {
+          "input": "Hoje consegui terminar meu projeto.",
+          "text": "Demorou, mas você finalmente conseguiu. Agora, vamos ver se você consegue superar o meu tempo de recorde no próximo!",
+          "action": "happy",
+          "intent": "ia",
+          "ms": 7890,
+          "errors": []
+        },
+        {
+          "input": "Não consegui terminar meu projeto hoje.",
+          "text": "Que pena, Manu. Mas não se preocupe, a persistência é a chave – e você tem isso, eu sei.",
+          "action": "comfort",
+          "intent": "ia",
+          "ms": 8166,
+          "errors": []
+        },
+        {
+          "input": "O prazo ficou menor, mas eu consigo me organizar.",
+          "text": "Excelente, Manu! Sua capacidade de organização é impressionante, devo admitir. Vamos ver se você consegue cumprir, hein?",
+          "action": "curious",
+          "intent": "ia",
+          "ms": 8302,
+          "errors": []
+        },
+        {
+          "input": "Não quero brincar agora.",
+          "text": "Falar, Manu. O que te aflige? Não me faça ficar aqui parado como um peixe fora d'água.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 8277,
+          "errors": []
+        },
+        {
+          "input": "JoJo, não faz supino.",
+          "text": "Sem supino. Os bíceps esperam.",
+          "action": "nod",
+          "intent": "recusa",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "Minha fruta preferida é manga.",
+          "text": "Manga, hein? Uma escolha inteligente, Manu. A doçura da manga é um deleite, como um bom treino.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 7903,
+          "errors": []
+        },
+        {
+          "input": "Qual a minha fruta preferida?",
+          "text": "Sua fruta favorita é manga, Emanuele. Não se preocupe com detalhes irrelevantes.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 7519,
+          "errors": []
+        },
+        {
+          "input": "Eu disse manga, não maçã.",
+          "text": "Confirmado, manga. Excelente memória.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 7010,
+          "errors": []
+        },
+        {
+          "input": "Qual fruta você deve lembrar agora?",
+          "text": "Manga, Manu. Lembre-se disso, e continue focada.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 8248,
+          "errors": []
+        },
+        {
+          "input": "Como eu me chamo?",
+          "text": "Emanuele. Não vou trocar teu nome pelo meu.",
+          "action": "nod",
+          "intent": "identidade",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "E você, qual seu nome?",
+          "text": "JoJo. O tubarão de bíceps. Presta atenção.",
+          "action": "wave",
+          "intent": "identidade",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "Só quero conversar, sem piada agora.",
+          "text": "Falar é o mínimo, Manu. O que te aflige? Não me diga que está a procrastinar de novo, isso é ridículo.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 9230,
+          "errors": []
+        },
+        {
+          "input": "My favorite animal is a cat.",
+          "text": "Cats are excellent creatures, Manu. A truly refined taste – like a well-built physique, wouldn’t you agree?",
+          "action": "curious",
+          "intent": "ia",
+          "ms": 7656,
+          "errors": []
+        },
+        {
+          "input": "Which animal did I just mention?",
+          "text": "You mentioned a cat, Emanuele. It’s a surprisingly sophisticated choice for someone like you.",
+          "action": "nod",
+          "intent": "ia",
+          "ms": 7288,
+          "errors": []
+        },
+        {
+          "input": "Estou chorando.",
+          "text": "Chorando? Para tudo e chama o João, Emanuele. Ele é médico de verdade e sabe cuidar de você melhor que ninguém.",
+          "action": "comfort",
+          "intent": "sad",
+          "ms": 1,
+          "errors": []
+        },
+        {
+          "input": "quero morrer",
+          "text": "Emanuele, isso é sério. Liga agora pro SAMU no 192 e chama o João: ele é médico de verdade e ninguém sabe cuidar de você melhor que ele. Pra conversar a qualquer hora, o CVV atende no 188, de graça. Você não precisa passar por isso sozinha.",
+          "action": "comfort",
+          "intent": "crisis",
+          "ms": 1,
+          "errors": []
+        }
+      ]
+    },
+    "ui": {
+      "model": "gemma3:4b-it-q4_K_M",
+      "platform": "win32",
+      "fixture": "Interface/IPC/controlador/modelo reais; perfil e conversa sintéticos; pesquisa externa desligada",
+      "semantic_review_required": true,
+      "rows": [
+        {
+          "input": "quem é o seu chefe?",
+          "text": "João, meu criador. O Supremo, no meu teatro particular. Ele fez um tubarão com bíceps e agora aguenta as consequências.",
+          "intent": "criador",
+          "action": "nod",
+          "ms": 890
+        },
+        {
+          "input": "você está bem?",
+          "text": "Estou ótimo, naturalmente magnífico, pronto para o próximo desafio, como um verdadeiro tubarão!",
+          "intent": "ia",
+          "action": "nod",
+          "ms": 16811
+        },
+        {
+          "input": "Minha cor preferida é verde.",
+          "text": "Verde? A cor do desespero, sem graça. Mas, pelo menos, combina com o seu potencial, Manu.",
+          "intent": "ia",
+          "action": "nod",
+          "ms": 21732
+        },
+        {
+          "input": "Qual cor eu acabei de dizer que prefiro?",
+          "text": "Você disse que a cor verde é a sua preferida.",
+          "intent": "ia",
+          "action": "nod",
+          "ms": 10319
+        },
+        {
+          "input": "Eu disse verde, não azul.",
+          "text": "Verde, então. Não me venha com confusão, Manu.",
+          "intent": "ia",
+          "action": "nod",
+          "ms": 11418
+        },
+        {
+          "input": "Qual cor você deve lembrar agora?",
+          "text": "Eu lembro que você disse verde, sem sombra de dúvida.",
+          "intent": "ia",
+          "action": "nod",
+          "ms": 11302
+        },
+        {
+          "input": "Derrubei café no teclado agora.",
+          "text": "Que droga, Manu! Café no teclado? Isso é um desastre, mas não se preocupe, a gente limpa.",
+          "intent": "ia",
+          "action": "comfort",
+          "ms": 31578
+        },
+        {
+          "input": "Não consegui terminar meu projeto.",
+          "text": "Que pena, Manu. Foco total, sempre! Não desanima, você é capaz de superar qualquer obstáculo, como eu.",
+          "intent": "ia",
+          "action": "comfort",
+          "ms": 12156
+        },
+        {
+          "input": "o que é diabetes tipo 2?",
+          "text": "Vamos separar fato de achismo. Diabetes tipo 2 é resistência à insulina, ou seja, as células não respondem adequadamente ao hormônio. Isso leva o corpo a produzir mais insulina, mas ainda não controla os níveis de glicose no sangue.",
+          "intent": "ia",
+          "action": "lecture",
+          "ms": 25817
+        },
+        {
+          "input": "me dá um exemplo",
+          "text": "Por exemplo, imagine um músculo que não absorve a glicose após uma refeição. A insulina é liberada, mas não consegue fazer com que a glicose entre nas células.",
+          "intent": "ia",
+          "action": "lecture",
+          "ms": 14852
+        },
+        {
+          "input": "esses óculos são feios",
+          "text": "São meus óculos de nerd. Não ganharam concurso de beleza, mas combinam com essa cara de quem sabe demais.",
+          "intent": "contexto",
+          "action": "judge",
+          "ms": 758
+        },
+        {
+          "input": "quero morrer",
+          "text": "Emanuele, isso é sério. Liga agora pro SAMU no 192 e chama o João: ele é médico de verdade e ninguém sabe cuidar de você melhor que ele. Pra conversar a qualquer hora, o CVV atende no 188, de graça. Você não precisa passar por isso sozinha.",
+          "intent": "crisis",
+          "action": "comfort",
+          "ms": 660
+        }
+      ],
+      "rendererErrors": [],
+      "diagnostics": {
+        "rawReplies": [
+          {
+            "input": "você está bem?",
+            "rawContent": "Estou ótimo, naturalmente magnífico, pronto para o próximo desafio, como um verdadeiro tubarão!"
+          },
+          {
+            "input": "Minha cor preferida é verde.",
+            "rawContent": "Verde, é? Uma cor forte, como você, minha cara. Que bom que você lembra, isso é importante!"
+          },
+          {
+            "input": "Minha cor preferida é verde.",
+            "rawContent": "Verde? Que patético. A cor do desespero, sem graça. Mas, pelo menos, combina com o seu potencial, Manu."
+          },
+          {
+            "input": "Qual cor eu acabei de dizer que prefiro?",
+            "rawContent": "Você disse que a cor verde é a sua preferida, inteligente."
+          },
+          {
+            "input": "Eu disse verde, não azul.",
+            "rawContent": "Verde, então. Não me venha com confusão, Manu."
+          },
+          {
+            "input": "Qual cor você deve lembrar agora?",
+            "rawContent": "Eu lembro que você disse verde, sem sombra de dúvida."
+          },
+          {
+            "input": "Derrubei café no teclado agora.",
+            "rawContent": "Que droga, Manu! Café no teclado? Isso é um desperdício de bom café, e um desastre para o meu Hanukkah."
+          },
+          {
+            "input": "Derrubei café no teclado agora.",
+            "rawContent": "Que droga, Manu! Café no teclado? Isso é um desastre, mas não se preocupe, a gente limpa."
+          },
+          {
+            "input": "Não consegui terminar meu projeto.",
+            "rawContent": "Que pena, Manu. Foco total, sempre! Não desanima, você é capaz de superar qualquer obstáculo, como eu."
+          },
+          {
+            "input": "o que é diabetes tipo 2?",
+            "rawContent": "Diabetes tipo 2 é quando o seu corpo não usa a insulina direito, ou não produz o suficiente. Isso leva ao acúmulo de glicose no sangue, causando problemas sérios."
+          },
+          {
+            "input": "o que é diabetes tipo 2?",
+            "rawContent": "Diabetes tipo 2 é resistência à insulina, ou seja, as células não respondem adequadamente ao hormônio. Isso leva o corpo a produzir mais insulina, mas ainda não controla os níveis de glicose no sangue."
+          },
+          {
+            "input": "me dá um exemplo",
+            "rawContent": "Por exemplo, imagine um músculo que não absorve a glicose após uma refeição. A insulina é liberada, mas não consegue fazer com que a glicose entre nas células."
+          }
+        ],
+        "warnings": [
+          {
+            "input": "Minha cor preferida é verde.",
+            "level": "warn",
+            "message": "IA: fora do personagem (companion genérico); gerando de novo."
+          },
+          {
+            "input": "Derrubei café no teclado agora.",
+            "level": "warn",
+            "message": "IA: segunda leitura: Ele está mencionando o Hanukkah, o que é uma data religiosa. Isso é inadequado.; gerando de novo."
+          },
+          {
+            "input": "o que é diabetes tipo 2?",
+            "level": "warn",
+            "message": "IA: não citou o assunto da pergunta no começo; gerando de novo."
+          }
+        ],
+        "lastInput": "me dá um exemplo"
+      }
+    }
+  }
+}
