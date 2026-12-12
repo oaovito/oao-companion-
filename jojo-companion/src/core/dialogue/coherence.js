@@ -399,7 +399,9 @@ export function erroDeCoerencia(input, output, history = []) {
   if (recall) {
     // Sinônimos de preferência contam como a mesma palavra ("preferida" = "favorita").
     const sin = (t) => t.replace(/\bfavorit/g, 'preferid').replace(/\bfavou?rite/g, 'preferid');
-    const dito = sin(r.match(/\b(?:voce|vc) (?:disse|falou|mencionou)(?: que)? (.+)$/)?.[1] || '');
+    // Só a oração do "você disse" (até a vírgula ou o ponto): "Não precisa se preocupar" depois não é atribuído a ela.
+    const oracao = String(output).split(/[.!?;]/).map((f) => f.split(',')[0]).find((f) => /\b(?:voce|vc) (?:disse|falou|mencionou)\b/.test(norm(f))) || '';
+    const dito = sin(norm(oracao).match(/\b(?:voce|vc) (?:disse|falou|mencionou)(?: que)? (.+)$/)?.[1] || '');
     const dela = sin(norm(history.filter((h) => h.role === 'user').map((h) => h.text).join(' ') + ' ' + input));
     const dele = sin(norm(history.filter((h) => h.role !== 'user').map((h) => h.text).join(' ')));
     if (dito.split(' ').some((w) => w.length >= 6 && !dela.includes(w.slice(0, 6)) && dele.includes(w.slice(0, 6)))) return 'atribuiu a ela uma palavra dele';

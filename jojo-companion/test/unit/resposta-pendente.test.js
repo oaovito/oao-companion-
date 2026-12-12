@@ -123,3 +123,11 @@ test('revisão do run 49016819151/3: palavra dele não vira fala dela e "pequena
   assert.equal(erroDeCoerencia(q, 'Você disse verde, Emanuele.', h), null);
   assert.equal(limparResposta('Só quero conversar, sem piada agora.', 'Fale, então. O que te aflige, pequena?'), 'Fale, então. O que te aflige?');
 });
+
+test('run 49025652576: o resto da frase depois do "você disse" não conta como fala dela', () => {
+  const h = [{ role: 'user', text: 'Minha cor preferida é verde.' }, { role: 'assistant', text: 'Verde, é? Não se preocupe, Emanuele, ótima escolha.' }];
+  const q = 'Qual cor eu acabei de dizer que prefiro?';
+  assert.equal(erroDeCoerencia(q, 'Você disse que sua cor preferida é verde, Emanuele. Não precisa se preocupar com isso.', h), null);
+  assert.equal(erroDeCoerencia(q, 'Você disse verde. Não se preocupe, eu lembro de tudo.', h), null);
+  assert.equal(erroDeCoerencia(q, 'Você disse que verde é uma ótima escolha.', h), 'atribuiu a ela uma palavra dele');
+});
