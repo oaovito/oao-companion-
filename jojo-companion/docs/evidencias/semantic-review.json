@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "746a59fad93464b0f3be27eb47ce0600fe5f7207",
+  "runId": "49016819151",
+  "attempt": "3",
+  "digest": "2158d44e982783aeb96e5b37ba4bb2a48f395caecc0fd0d070313ca8d649c179",
+  "status": "rejected",
+  "reviewedBy": "Codex",
+  "note": "Rejeitada: 'O que te aflige, pequena?' usa vocativo carinhoso/condescendente com ela (regra: nada de termo carinhoso) e, na Central, 'Você disse que a cor verde é interessante' atribui a ela uma palavra que foi do JoJo (ela disse que verde é a cor preferida). Fato errado sobre o que ela disse não é aceitável."
+}
