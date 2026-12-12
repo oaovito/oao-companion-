@@ -29,7 +29,8 @@ test('resposta do check-in: número ou palavra curta; frase longa e negação n�
   assert.deepEqual(parseCheckinCommand('4'), { tipo: 'responder', energia: 4 });
   assert.deepEqual(parseCheckinCommand('cansada'), { tipo: 'responder', energia: 2 });
   assert.deepEqual(parseCheckinCommand('banana'), { tipo: 'ajuda' });
-  assert.deepEqual(sanitizeCheckin({ dia: 'hoje', energia: 9, perguntado: HOJE }), { dia: null, energia: null, perguntado: HOJE });
+  assert.deepEqual(sanitizeCheckin({ dia: 'hoje', energia: 9, perguntado: HOJE }), { dia: null, energia: null, perguntado: HOJE, aguardando: null });
+  assert.equal(sanitizeCheckin({ aguardando: HOJE }).aguardando, HOJE, 'a pergunta pendente é salva (vale depois de reabrir)');
 });
 
 test('ritmo nas cobranças: dia leve estica água e pausa; reforço da rotina só existe para estudo e treino', () => {
@@ -77,7 +78,7 @@ test('pergunta automática: uma vez por dia, entre 9h e 20h, depois de 10 min ab
   assert.equal(e.companion.progress.st.checkin.perguntado, HOJE);
 });
 
-test('resposta na conversa: guarda a energia, define o ritmo e o humor do dia; depois de 15 min não captura mais', async () => {
+test('resposta na conversa: guarda a energia, define o ritmo e o humor do dia; a pergunta espera a próxima mensagem, sem prazo', async () => {
   const e = started();
   e.companion.enterInteraction('test');
   let r = await chatAdv(e, '/checkin');
@@ -85,7 +86,7 @@ test('resposta na conversa: guarda a energia, define o ritmo e o humor do dia; d
   r = await chatAdv(e, 'tô cansada');
   assert.equal(r.intent, 'checkin');
   assert.match(r.text, /2/);
-  assert.deepEqual(e.companion.progress.st.checkin, { dia: HOJE, energia: 2, perguntado: HOJE });
+  assert.deepEqual(e.companion.progress.st.checkin, { dia: HOJE, energia: 2, perguntado: HOJE, aguardando: null });
   assert.equal(e.companion.paceToday(at(15)), 'leve');
   assert.deepEqual(e.companion.progress.st.humorDia, { dia: HOJE, modo: 'calmo' });
   assert.equal(e.companion.conversations.get('checkin').status, 'ready');
@@ -99,10 +100,19 @@ test('resposta na conversa: guarda a energia, define o ritmo e o humor do dia; d
   const f = started();
   f.companion.enterInteraction('test');
   await chatAdv(f, '/checkin');
-  f.clock.advance(16 * 60e3);
+  f.clock.advance(40 * 60e3);
   r = await chatAdv(f, '3');
-  assert.notEqual(r.intent, 'checkin', 'passou da janela: "3" é conversa comum');
-  assert.equal(f.companion.progress.st.checkin.energia, null);
+  assert.equal(r.intent, 'checkin', 'a pergunta continua na tela: a resposta seguinte é dela, mesmo 40 min depois');
+  assert.equal(f.companion.progress.st.checkin.energia, 3);
+  // Depois de outra mensagem, um número solto não é mais ligado à pergunta velha.
+  const h = started();
+  h.companion.enterInteraction('test');
+  await chatAdv(h, '/checkin');
+  await chatAdv(h, 'bebi água');
+  r = await chatAdv(h, '3');
+  assert.notEqual(r.intent, 'checkin', 'outra mensagem no meio: "3" não é resposta da pergunta');
+  assert.equal(h.companion.progress.st.checkin.energia, null);
+  assert.equal(h.companion.progress.st.checkin.aguardando, null);
   // Enquanto espera, uma frase comum não é confundida com a resposta.
   const g = started();
   g.companion.enterInteraction('test');

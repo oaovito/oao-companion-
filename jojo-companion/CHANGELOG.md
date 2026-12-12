@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 0.49.8 — 2026-12-12
+
+### Correções
+- Conversa: quando o JoJo faz uma pergunta (ex.: "Energia de 1 a 5"), a mensagem seguinte da Emanuele é a resposta
+  daquela pergunta, mesmo muito tempo depois ou depois de o JoJo reabrir ou se atualizar. Antes, um "2" depois da
+  pergunta podia ser ignorado e o JoJo inventava assunto ("se alongando de novo?").
+- O JoJo não inventa mais o que ela está fazendo: fala que diz que ela está alongando, treinando, comendo etc. sem
+  ela ter dito isso agora é descartada, assim como chamar alongar, treinar ou beber água de perda de tempo.
+- Número solto sem pergunta antes ("2") não vira mais um assunto inventado: o JoJo pergunta do que ela está falando.
+
+### Como testar
+- Esperar o JoJo perguntar a energia do dia (ou mandar /checkin) e responder só "2": ele confirma a energia 2 e
+  avisa que pega leve hoje.
+- Mandar só "2" sem nenhuma pergunta antes: ele pergunta "2 o quê?".
+
 ## 0.49.7 — 2026-12-11
 
 ### Correções

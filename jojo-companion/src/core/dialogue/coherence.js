@@ -75,6 +75,10 @@ export function respostaAncorada(text, history = [], { allowCorrection = true, p
   }
   if (/^(cocaina|cocaine)[?!]*$/.test(n)) return out('Na piada, pré-treino de desenho. Na vida real, cocaína é furada. Meu bíceps não precisa disso.', 'judge');
   if (/\b(quem e|qual o nome d[oe]) (o )?meu namorado\b/.test(n)) return out('O João, Manu. Não vou inventar outro namorado pra você.');
+  // Número solto ("2") sem uma pergunta dele logo antes: não há a que ligar. Nunca deixar o modelo
+  // adivinhar o assunto (relato de 12/12/2026: "2" virou "você está se alongando de novo?").
+  const numero = n.match(/^(\d{1,4})[!.]*$/);
+  if (numero && !perguntaPendente(history)) return out(en ? `${numero[1]} what? Tell me what you mean and I'll answer.` : `${numero[1]} o quê? Me diz do que você tá falando que eu respondo.`, 'curious', 'contexto');
   // Quando a referência depende do turno anterior, não completar com um assunto inventado.
   if (/^(isso|ele|ela|aquilo)\??$/.test(n) && !history.some((h) => h.role === 'assistant' || h.role === 'jojo')) {
     return out('Isso o quê? Me dá a frase inteira pra eu acompanhar.', 'curious');
@@ -188,6 +192,15 @@ const REGRAS_FRASE = [
   { motivo: 'termo carinhoso com ela', frase: (f) => CARINHO_FRASE.test(f) },
   // Fato da vida dela que ela não contou (prazo amanhã, relatório, reunião).
   { motivo: FATO, frase: (f, c) => (f.match(FATOS_DA_VIDA) || []).some((w) => !c.contado.includes(w)) },
+  // O que ela está fazendo ou fez, sem ela ter dito NESTA mensagem (nem ele ter perguntado logo antes):
+  // "Você está se alongando de novo?" depois de ela responder "2" (relato de 12/12/2026). Assunto velho
+  // do histórico não vira fato de agora.
+  { motivo: 'inventou o que ela está fazendo', frase: (f, c) => acaoDelaInventada(f, c) },
+  // Hábito saudável dela (alongar, treinar, beber água, estudar) chamado de perda de tempo: contradiz o
+  // treinador que ele é ("Corpo agradece" e logo depois "que desperdício de tempo").
+  { motivo: 'desdenhou de hábito saudável dela', frase: (f) => /\b(?:desperdicio|perda|perder) (?:de |o )?(?:seu |teu |meu )?tempo\b|\bbobagem\b|\binutil\b/.test(f) && HABITO_SAUDAVEL.test(f)
+    // "Que perda de tempo, vai treinar" (bronca no LoL mandando treinar) é o JoJo: o hábito é a ordem, não o alvo.
+    && !/\b(?:vai|va|vem|bora|vamos|melhor|levanta e|em vez de|ao inves de)\s+(?:\w+\s+)?(?:trein|along|beb|estud|malh|exercit|se hidrat|se movim)/.test(f) },
   // "Eu te avisei" sem conversa anterior em que ele tenha avisado: memória inventada.
   // Run 287: "eu te avisei que ele era incompetente" com o JoJo tendo falado de outras coisas antes também é
   // inventado; só vale se uma fala anterior dele já tocou no que ele diz ter avisado.
@@ -200,11 +213,32 @@ const REGRAS_FRASE = [
     frase: (f) => /\b(?:falta de glicose|glicose baixa|baixa (?:de )?glicose|diminui a glicose|reduz a glicose)\b/.test(f) },
 ];
 
+// Atividades dela: como o modelo afirma que ela faz/fez e como ela (ou a pergunta dele) fala disso.
+const ATIVIDADES_DELA = [
+  { diz: /\b(?:alongando|alongou|alongada|alongado|alongamentos?)\b/, conta: /\balong/ },
+  { diz: /\b(?:treinando|treinou|malhando|malhou|exercitando|exercitou)\b/, conta: /\b(?:trein|malh|exercic|exercit|academia|supino|agach|corri|correr)/ },
+  { diz: /\b(?:bebendo agua|bebeu agua|se hidratando|hidratou)\b/, conta: /\b(?:agua|beb|hidrat)/ },
+  { diz: /\b(?:comendo|comeu|almocando|almocou|jantando|jantou|lanchando|lanchou)\b/, conta: /\b(?:com[ie]|comer|comend|almo|jant|lanch|cafe|fome|refeic)/ },
+  { diz: /\b(?:estudando|estudou)\b/, conta: /\bestud/ },
+  { diz: /\b(?:dormindo|dormiu|cochilando|cochilou)\b/, conta: /\b(?:dorm|sono|cochil|cama|acordei)/ },
+  { diz: /\b(?:correndo|correu)\b/, conta: /\b(?:corr|corrida)/ },
+  { diz: /\b(?:se movimentando|se mexendo)\b/, conta: /\b(?:along|trein|malh|exercic|anda|camin|corr|danc|movim)/ },
+];
+const HABITO_SAUDAVEL = /\b(?:along\w*|trein\w*|malh\w*|exercic\w*|se movimentar|movimentando|agua|hidrat\w*|estud\w*)\b/;
+/** A frase diz que ELA faz/fez uma atividade que não está na fala atual dela nem na pergunta dele logo antes. */
+function acaoDelaInventada(f, c) {
+  // Só afirmação sobre ela ("você está/tá/já/de novo..."); conselho ("você precisa alongar") não conta.
+  if (!/\b(?:voce|vc|tu)\b/.test(f) || /\b(?:se (?:voce|vc|tu)|quando (?:voce|vc|tu)|imagine|talvez)\b/.test(f)) return false;
+  return ATIVIDADES_DELA.some((a) => a.diz.test(f) && !a.conta.test(c.atual) && !a.conta.test(c.perguntaDele));
+}
+
 // Reticências ("sua... estrutura física") não terminam a frase.
 const frasesDe = (t) => String(t || '').split(/(?<=[!?]|(?<!\.)\.)\s+/);
 function contextoRegras(input, history = []) {
   const dele = history.filter((h) => h.role === 'jojo' || h.role === 'assistant');
-  return { contado: norm([input, ...history.map((h) => h.text)].join(' ')), jojoFalou: dele.length > 0, jojoDisse: norm(dele.map((h) => h.text).join(' ')) };
+  const ultima = history.at(-1);
+  const perguntaDele = ultima && (ultima.role === 'jojo' || ultima.role === 'assistant') ? norm(ultima.text) : '';
+  return { contado: norm([input, ...history.map((h) => h.text)].join(' ')), jojoFalou: dele.length > 0, jojoDisse: norm(dele.map((h) => h.text).join(' ')), atual: norm(input), perguntaDele };
 }
 
 // "Eu te avisei", "já te falei" (run 292: "Já te falei pra ele que não aceito essa palhaçada").
@@ -439,8 +473,24 @@ function referenciaContexto(text) {
 }
 
 /** Contexto por assunto; não modifica o histórico visível nem transforma falas em fatos. */
+/** A última fala do histórico, se for uma pergunta dele (ele perguntou e espera a resposta). */
+export function perguntaPendente(history = []) {
+  const ultima = (history || []).at(-1);
+  return ultima && (ultima.role === 'jojo' || ultima.role === 'assistant') && /\?/.test(String(ultima.text || '')) ? ultima : null;
+}
+
+/** Resposta curta e sem assunto próprio ("2", "sim", "mais ou menos"): só faz sentido junto da pergunta. */
+export function respostaCurta(input) {
+  const q = norm(input);
+  return !!q && !/\?/.test(String(input)) && q.split(' ').length <= 4;
+}
+
 export function historicoRelevante(input, history) {
   const q = norm(input);
+  // Resposta curta logo depois de uma pergunta dele: o contexto é a PERGUNTA, e só ela.
+  // Assunto antigo ("alonguei") não entra: foi assim que "2" virou "se alongando de novo?".
+  const pergunta = perguntaPendente(history);
+  if (pergunta && respostaCurta(input)) return [pergunta];
   const reference = referenciaContexto(input);
   const pessoal = /\b(joao|namorado|criador|criou|ele|dele|nele)\b/.test(q);
   const turns = [];

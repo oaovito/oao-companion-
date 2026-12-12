@@ -1485,6 +1485,13 @@ export class Companion {
     if (safety && this.game) this.game = null;
     // Ela conta que o namorado a magoou: acolher (nada de piada nem de "fala com ele").
     const nam = intent0 === 'avcReal' ? null : detectNamorado(text, { joao: this.personality.get().pessoaApoio || 'João', jaMencionou: !!this.joaoMencionado });
+    // Resposta à pergunta que ele acabou de fazer ("Energia de 1 a 5?" → "2"): a mensagem seguinte
+    // é ligada à pergunta ANTES de qualquer outro caminho (timer, tarefas, modelo...). Sem isso o "2"
+    // ia para o modelo sem contexto e ele inventava assunto (relato da Emanuele, 12/12/2026).
+    {
+      const energia = this._checkinChat(text, { safety: safety || !!nam?.cuidado || !!situacaoSaude(text) || modoCiencia(text) === 'emergencia' });
+      if (energia) return this._quickReply(conv, energia, 'checkin');
+    }
     if (nam && nam.cuidado) {
       this._protectConversation();
       this.nerdUntil = 0;
@@ -1575,11 +1582,6 @@ export class Companion {
       const reply = await this.livingChat(text, { expectedGeneration: sceneGeneration });
       if (epoch !== (this.chatEpoch || 0)) return { cancelled: true, conversationId: conv.id };
       if (reply) return { ...this._quickReply(conv, reply.message, 'encenacao'), scene: { status: reply.status, reason: reply.reason || null, queued: !!reply.queued, itemId: reply.itemId } };
-    }
-    // Check-in esperando resposta ("3", "cansada", "animada"): guarda a energia e ajusta o ritmo.
-    if (!safety) {
-      const energia = this._checkinChat(text);
-      if (energia) return this._quickReply(conv, energia, 'checkin');
     }
     // Estudo: revisão em andamento, material sendo passado, ou pedido novo de revisão/resumo.
     if (!safety) {
@@ -4748,8 +4750,8 @@ export class Companion {
   askCheckin(date = new Date()) {
     const c = this.checkin;
     c.perguntado = dayKey(date);
+    c.aguardando = dayKey(date); // salvo: vale depois de reabrir/atualizar, até a próxima mensagem dela
     this.progress.save(this.progress.st);
-    this.checkinAte = this.clock.now() + CHECKIN.esperaMs;
     const fala = this._fala('checkinPergunta');
     this.hideBubble();
     this.say(fala, 'speech');
@@ -4762,21 +4764,29 @@ export class Companion {
   /** Guarda a energia do dia e ajusta o ritmo. Devolve a fala de confirmação. */
   setEnergy(energia, date = new Date()) {
     const day = dayKey(date);
-    this.progress.st.checkin = { dia: day, energia, perguntado: day };
+    this.progress.st.checkin = { dia: day, energia, perguntado: day, aguardando: null };
     const pace = paceFor(energia);
     // O humor do dia já existente muda o ritmo das animações; o check-in só o informa.
     if (pace !== 'normal') this.progress.st.humorDia = { dia: day, modo: pace === 'leve' ? 'calmo' : 'pilhado' };
     this.progress.save(this.progress.st);
-    this.checkinAte = 0;
     if (this.conversations.get('checkin')) this.conversations.setStatus('checkin', 'ready', `Energia ${energia} de 5. Ritmo ${pace}.`);
     return this._fala(pace === 'leve' ? 'checkinLeve' : pace === 'forte' ? 'checkinForte' : 'checkinNormal', { energia });
   }
 
-  /** Resposta ao check-in enquanto ele espera (15 min). Texto ou null. */
-  _checkinChat(text) {
-    if (!(this.checkinAte && this.clock.now() < this.checkinAte)) return null;
-    const energia = parseCheckinAnswer(text);
-    return energia ? this.setEnergy(energia, new Date()) : null;
+  /**
+   * Resposta ao check-in: só a mensagem que vem logo depois da pergunta, no mesmo dia.
+   * Se ela mandar outra coisa (ou um pedido de socorro), a pergunta deixa de esperar:
+   * um número solto mais tarde nunca é ligado a uma pergunta velha. Texto ou null.
+   */
+  _checkinChat(text, { safety = false } = {}) {
+    const c = this.checkin;
+    if (!c.aguardando) return null;
+    const date = new Date();
+    const energia = !safety && c.aguardando === dayKey(date) ? parseCheckinAnswer(text) : null;
+    if (energia) return this.setEnergy(energia, date);
+    c.aguardando = null;
+    this.progress.save(this.progress.st);
+    return null;
   }
 
   /**

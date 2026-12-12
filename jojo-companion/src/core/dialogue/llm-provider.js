@@ -8,7 +8,7 @@ import { respostaGenerica, tomDeAssistente } from './generico.js';
 import { blocoPesquisa } from './pesquisa.js';
 import { PERSONALITY_DEFAULTS, personaJoJo, regraSaude } from '../personality.js';
 import { situacaoSaude } from '../saude.js';
-import { historicoRelevante, pedidoAoApp, correcaoPessoal, termosDaCorrecao, conversaPessoal, recusouPiada } from './coherence.js';
+import { historicoRelevante, perguntaPendente, respostaCurta, pedidoAoApp, correcaoPessoal, termosDaCorrecao, conversaPessoal, recusouPiada } from './coherence.js';
 import { DialogueProvider, ALLOWED_ACTIONS, fecharFrase } from './provider.js';
 import { LOCAL_MODEL, LOCAL_CONTEXT, LOCAL_KEEP_ALIVE, LOCAL_MODEL_LABEL } from './local-model.js';
 import { isEnglish } from './english.js';
@@ -444,6 +444,12 @@ export class LlmProvider extends DialogueProvider {
     // O primeiro exemplo já tem tema/fatos. Repetir a definição anterior gastava
     // contexto e induzia outra definição; guardar só um exemplo prévio para não repeti-lo.
     if (followup?.kind === 'exemplo' && pesquisa) relevant = previous.slice(-1).filter((h) => /imagine|por exemplo|suponha|considere/i.test(h.text));
+    // Resposta curta à pergunta dele ("Energia de 1 a 5?" → "2"): o modelo recebe a pergunta e a ordem de
+    // responder só a ela. Antes recebia "2" sozinho e inventava assunto (relato de 12/12/2026).
+    const pergunta = !structured ? perguntaPendente(previous) : null;
+    if (pergunta && respostaCurta(text)) {
+      messages[0].content += `\nShe is answering your previous question (${JSON.stringify(String(pergunta.text).slice(0, 200))}) with ${JSON.stringify(String(text).slice(0, 60))}. React to that answer to that question only. Do not bring up older topics and do not say she is doing or did anything she did not state in this answer.`;
+    }
     if (!tecnico && !structured) {
       const lang = isEnglish(text);
       let keep = false;

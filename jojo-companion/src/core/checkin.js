@@ -3,7 +3,9 @@
 // resposta e decide o ritmo. Tristeza, choro e crise NÃO passam por aqui: a
 // conversa trata antes, com acolhimento e encaminhamento ao João.
 
-export const CHECKIN = Object.freeze({ horaInicio: 9, horaFim: 20, esperaMs: 15 * 60e3, aposAbrirMs: 10 * 60e3 });
+// A pergunta fica esperando a resposta até ela responder, mandar outra coisa ou o dia virar
+// (nada de janela de 15 min em memória: a pergunta continua na tela e sobrevive a reabrir/atualizar).
+export const CHECKIN = Object.freeze({ horaInicio: 9, horaFim: 20, aposAbrirMs: 10 * 60e3 });
 
 const semAcento = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const norm = (s) => semAcento(s).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -52,5 +54,5 @@ export function parseCheckinCommand(arg) {
 export function sanitizeCheckin(input) {
   const s = input && typeof input === 'object' ? input : {};
   const dia = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
-  return { dia: dia(s.dia), energia: Number.isInteger(s.energia) && s.energia >= 1 && s.energia <= 5 ? s.energia : null, perguntado: dia(s.perguntado) };
+  return { dia: dia(s.dia), energia: Number.isInteger(s.energia) && s.energia >= 1 && s.energia <= 5 ? s.energia : null, perguntado: dia(s.perguntado), aguardando: dia(s.aguardando) };
 }
