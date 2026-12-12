@@ -9,6 +9,7 @@
 - O JoJo não inventa mais o que ela está fazendo: fala que diz que ela está alongando, treinando, comendo etc. sem
   ela ter dito isso agora é descartada, assim como chamar alongar, treinar ou beber água de perda de tempo.
 - Número solto sem pergunta antes ("2") não vira mais um assunto inventado: o JoJo pergunta do que ela está falando.
+- Quando ela pergunta o que disse, o JoJo não atribui a ela uma palavra que foi dele, e não a chama de "pequena".
 
 ### Como testar
 - Esperar o JoJo perguntar a energia do dia (ou mandar /checkin) e responder só "2": ele confirma a energia 2 e

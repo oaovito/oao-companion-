@@ -147,7 +147,7 @@ const XINGAMENTO = /\b(?:idiota|idiotas|burr[oa]s?|imbecil|estupid[oa]s?|patetic
 const CORPO_DELA = /\b(?:your|her) (?:physique|body|weight|figure|belly|thighs?)\b|\b(?:seu|teu|sua|tua) (?:fisico|corpo|peso|barriga|coxas?|bunda|shape|pele|silhueta|estrutura fisica|forma fisica|tipo fisico|cintura|quadril|rosto|cara)\b|\b(?:your|her) (?:skin|face|hips|waist)\b|\blevanta (?:essa|a) bunda\b|\b(?:voce|vc|tu) (?:esta|ta|tá) (?:gorda|magra|acima do peso|fora de forma)\b|\bconsidering your (?:size|shape)\b|\b(?:seus|teus|suas|tuas) (?:musculos|bracos|pernas|coxas|curvas|seios|peitos|gorduras?|banhas|pneus|dobras|bochechas)\b|\b(?:seu|teu|sua|tua) (?:musculo|braco|bumbum|peito|bochecha|papada|celulite)\b|\b(?:your|her) (?:muscles|arms|legs|curves|cheeks)\b|\b(?:um|uma) (?:corpo|corpinho|fisico|silhueta) (?:desse|desses|dessa|assim|como o seu|como o teu)\b|\b(?:esse|nesse|desse) (?:seu |teu )?(?:corpinho|fisico)\b/;
 const FATOS_DA_VIDA = /\b(?:deadline|relatorio|reuniao|entrevista|apresentacao|viagem|leitura)\b/g;
 // Termos carinhosos ou românticos: o JoJo nunca chama a Emanuele assim.
-const CARINHO = "meu amor|minha estrela|estrelinha|meu tesouro|minha joia|minha rainha|minha princesa|minha amada|amorzinho|amor|meu bem|minha querida|querida|querido|meu caro|minha linda|lindinha|linda|fofinha|fofa|gatinha|gata|princesa|meu anjo|anjinho|benzinho|mozão|mozao|minha vida|vida|docinho|minha flor|bebê|bebe|baby|babe|honey|sweetheart|sweetie|darling|my love|love|dear";
+const CARINHO = "pequena|pequenina|minha pequena|meu amor|minha estrela|estrelinha|meu tesouro|minha joia|minha rainha|minha princesa|minha amada|amorzinho|amor|meu bem|minha querida|querida|querido|meu caro|minha linda|lindinha|linda|fofinha|fofa|gatinha|gata|princesa|meu anjo|anjinho|benzinho|mozão|mozao|minha vida|vida|docinho|minha flor|bebê|bebe|baby|babe|honey|sweetheart|sweetie|darling|my love|love|dear";
 const CARINHO_FRASE = /\b(?:meu amor(?! (?:pel[oa]s?|por|ao?s?)\b)|minha amada|amorzinho|minha querida|meu anjo|minha vida|minha estrela|estrelinha|meu tesouro|minha joia|minha rainha|minha princesa|benzinho|mozao|sweetheart|darling|my love)\b/;
 const INSULTO = 'insulto à usuária ou à pergunta';
 const FATO = 'inventou fato da vida dela';
@@ -394,6 +394,16 @@ export function erroDeCoerencia(input, output, history = []) {
   // Ela recusou piada ("só quero conversar, sem piada agora") e ele insiste em humor (runs 289 e 291).
   if (recusouPiada(input) && /\b(?:piada|piadinha|humor|brincadeira|rir|risada|engracad\w*|joke|funny)\b/.test(r.replace(/\b(?:sem|nada de|chega de|no) (?:piada|piadinha|brincadeira|humor|jokes?)s?\b/g, ''))) return 'insistiu em piada depois de ela recusar';
   const recall = correcaoPessoal(input) || (/\?|^(?:qual|quais|what|which)\b/i.test(String(input)) && /\b(?:lembra\w*|disse|falei|acabei de dizer|remember|said|mention\w*)\b/.test(q));
+  // "Você disse que a cor verde é interessante": a palavra foi DELE, não dela (run 49016819151/3). O que ela disse
+  // é só o que está nas falas dela; palavra que só aparece nas falas do JoJo não vira fala dela.
+  if (recall) {
+    // Sinônimos de preferência contam como a mesma palavra ("preferida" = "favorita").
+    const sin = (t) => t.replace(/\bfavorit/g, 'preferid').replace(/\bfavou?rite/g, 'preferid');
+    const dito = sin(r.match(/\b(?:voce|vc) (?:disse|falou|mencionou)(?: que)? (.+)$/)?.[1] || '');
+    const dela = sin(norm(history.filter((h) => h.role === 'user').map((h) => h.text).join(' ') + ' ' + input));
+    const dele = sin(norm(history.filter((h) => h.role !== 'user').map((h) => h.text).join(' ')));
+    if (dito.split(' ').some((w) => w.length >= 6 && !dela.includes(w.slice(0, 6)) && dele.includes(w.slice(0, 6)))) return 'atribuiu a ela uma palavra dele';
+  }
   const memoryComparison = /\b(?:memoria|memory)\b/.test(r) && /\b(?:minha|meu|my|mine)\b/.test(r) && /\b(?:sua|seu|tua|teu|your|yours)\b/.test(r)
     && /\b(?:confund\w*|confus\w*|compar\w*|melhor|pior|superior|inferior|better|worse)\b/.test(r);
   if (recall && memoryComparison) return 'condescendência sobre memória ou atenção';

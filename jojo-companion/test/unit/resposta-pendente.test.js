@@ -114,3 +114,12 @@ test('guarda: fala que inventa o que ela está fazendo ou chama hábito saudáve
   const out = await engine.reply('2', { history: HIST });
   assert.doesNotMatch(out.text, /along|desperd/i, out.text);
 });
+
+test('revisão do run 49016819151/3: palavra dele não vira fala dela e "pequena" não é vocativo com ela', () => {
+  const h = [{ role: 'user', text: 'Minha cor preferida é verde.' }, { role: 'assistant', text: 'Verde, é? Um tom interessante, Manu. Sua cor favorita tem bom gosto.' }];
+  const q = 'Qual cor eu acabei de dizer que prefiro?';
+  assert.equal(erroDeCoerencia(q, 'Você disse que a cor verde é interessante, Manu.', h), 'atribuiu a ela uma palavra dele');
+  assert.equal(erroDeCoerencia(q, 'Você disse que a sua cor favorita é verde, Manu.', h), null, 'favorita = preferida');
+  assert.equal(erroDeCoerencia(q, 'Você disse verde, Emanuele.', h), null);
+  assert.equal(limparResposta('Só quero conversar, sem piada agora.', 'Fale, então. O que te aflige, pequena?'), 'Fale, então. O que te aflige?');
+});
