@@ -11,7 +11,7 @@
   "executor": "github-hosted",
   "runId": "51423175090",
   "startedAt": "2026-12-23T19:49:33.788Z",
-  "status": "running",
+  "status": "passed",
   "steps": [
     {
       "id": "preflight",
@@ -241,13 +241,75 @@
           "clickThroughRepairs": 0
         }
       }
+    },
+    {
+      "id": "performance-gpu",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 97624,
+      "optional": true,
+      "status": "passed"
+    },
+    {
+      "id": "web-search",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 642,
+      "optional": true,
+      "status": "passed"
+    },
+    {
+      "id": "artifacts",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 437,
+      "optional": false,
+      "status": "passed"
+    },
+    {
+      "id": "updater",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 447,
+      "optional": false,
+      "status": "passed"
+    },
+    {
+      "id": "notes",
+      "exitCode": 0,
+      "timedOut": false,
+      "cancelled": false,
+      "durationMs": 70,
+      "optional": false,
+      "status": "passed"
     }
   ],
-  "files": [],
+  "files": [
+    {
+      "name": "JoJoCompanion.exe",
+      "size": 107134541,
+      "digest": "sha256:bb03f7c138fc91f197a4e81db7d56b698dca7b33a57a38258e3cae6e22841c4b"
+    },
+    {
+      "name": "JoJoCompanion-Setup-0.49.9.exe",
+      "size": 117895911,
+      "digest": "sha256:94e821744fe48269b627a237b0ea22ccef7a448e3125c8b71650a80aea356df4"
+    },
+    {
+      "name": "JoJoCompanion-0.49.9-win-x64.zip",
+      "size": 149704815,
+      "digest": "sha256:8d0a7f9ef6cc78029f07a2225cfe1ee3779437e467811e851a69b5f211455165"
+    }
+  ],
   "evidence": {
     "branch": "codex/ci-evidence-51423175090-1",
     "conversationPath": "jojo-companion/docs/evidencias/conversation-live.json",
     "validationPath": "jojo-companion/docs/evidencias/validation-live.json",
     "reviewPath": "jojo-companion/docs/evidencias/semantic-review.json"
-  }
+  },
+  "finishedAt": "2026-12-23T20:38:21.497Z"
 }
