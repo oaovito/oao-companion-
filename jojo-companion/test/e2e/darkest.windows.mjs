@@ -35,12 +35,16 @@ test('Darkest Windows: processo Steam verificado, foreground/segundo plano, fech
     assert.equal(await main.app.evaluate(() => globalThis.__jojo.fullscreenInfo().last.darkest.running), true);
     const opened = main.app.waitForEvent('window'); await main.app.evaluate(() => globalThis.__jojo.companion.openApp());
     const central = await opened; await central.bringToFront();
-    await waitFor(main.app, () => { const d = globalThis.__jojo.fullscreenInfo().last?.darkest; return d?.running && !d.active; }, 10000);
+    // A Central é a janela mais nova do JoJo; vai para a frente pelo mesmo caminho do jogo.
+    tirarTerminalDaFrente(await main.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().sort((x, y) => y.id - x.id)[0].getNativeWindowHandle().readUInt32LE(0)));
+    await waitFor(main.app, () => { const d = globalThis.__jojo.fullscreenInfo().last?.darkest; return d?.running && !d.active; }, 10000)
+      .catch(async (error) => { error.message += JSON.stringify(await main.app.evaluate(() => globalThis.__jojo.fullscreenInfo().last)); throw error; });
     await game.close(); game = null;
     await waitFor(main.app, () => globalThis.__jojo.fullscreenInfo().last?.darkest?.running === false, 10000);
     const secondExe = path.join(gameFolder, 'Darkest Dungeon II.exe'); fs.renameSync(executablePath, secondExe);
     game = await _electron.launch({ executablePath: secondExe, args: [fixture] });
     const secondWindow = await game.firstWindow(); await secondWindow.bringToFront();
+    tirarTerminalDaFrente(await game.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readUInt32LE(0)));
     await new Promise(r => setTimeout(r, 2000));
     assert.equal(await main.app.evaluate(() => globalThis.__jojo.fullscreenInfo().last.darkest.running), false);
     assert.equal(await main.app.evaluate(() => globalThis.__jojo.companion.darkest.snapshot().sessions), 0, 'fixture curta não gera sessão válida/XP');
