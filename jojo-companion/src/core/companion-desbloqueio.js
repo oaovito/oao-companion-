@@ -39,7 +39,7 @@ export function instalarDesbloqueio(Companion) {
 
   /** Dá para mostrar agora? (mesmas regras de fala e animação). */
   P._podeDesbloqueio = function () {
-    return this.started && !this.quitting && !this.userHidden && !this.ghost && !this.lolHidden && !this.work && !this.focus && !this.game && !this.fullscreenHidden && !this.fullscreenIds?.length;
+    return this.started && this.clock.now() >= (this.cenaAvessoAte || 0) && !this.quitting && !this.userHidden && !this.ghost && !this.lolHidden && !this.work && !this.focus && !this.game && !this.fullscreenHidden && !this.fullscreenIds?.length;
   };
 
   /**

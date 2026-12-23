@@ -133,6 +133,8 @@ test('foco: começa pela animação de sempre, alterna em intervalos longos e nu
     const e = started();
     e.companion.startFocus(120, tipo);
     e.clock.advance(1000);
+    assert.equal(e.companion.behavior.anim, 'cat_transcendeu', 'entra no foco pela cena do avesso');
+    e.clock.advance(7000);
     assert.match(e.companion.behavior.anim, new RegExp(`^cat_${classica}`));
     const permitidas = new Set([classica, ...FOCO.itens.filter((it) => it.loop && (it.grupo === grupo || it.grupo === 'ritmo')).map((it) => it.id)]);
     const vistos = [];
@@ -195,4 +197,43 @@ test('foco no Modo Trabalho ou parado no meio: nenhuma animação de foco sobra 
   e.companion._endFocus(false);
   e.clock.advance(10e3);
   assert.doesNotMatch(e.companion.behavior.anim || '', /^cat_(treinarJunto|foco)/);
+});
+
+test('cena do avesso (pedido do João, 23/12): ao entrar, quando o tempo acaba e ao sair à mão, sempre inteira', () => {
+  const CENA = 'cat_transcendeu';
+  for (const conversaAberta of [false, true]) {
+    const e = started();
+    const c = e.companion;
+    if (conversaAberta) c.enterInteraction();
+    const inteira = (quando) => {
+      for (let ms = 0; ms < 6800; ms += 200) { assert.equal(c.behavior.anim, CENA, `${quando}, ${ms} ms, conversa ${conversaAberta}`); e.clock.advance(200); }
+      e.clock.advance(600);
+      assert.notEqual(c.behavior.anim, CENA, `${quando}: toca uma vez`);
+    };
+    c.startFocus(10, 'estudo');
+    inteira('ao entrar');
+    assert.match(c.behavior.anim, /^cat_estudarJunto/, 'depois da cena, o foco de sempre');
+    while (c.focus) e.clock.advance(100);
+    inteira('tempo acabou');
+    e.clock.advance(20e3);
+    c.startFocus(25, 'treino');
+    e.clock.advance(3 * 60e3);
+    assert.match(c.behavior.anim, /^cat_treinarJunto/);
+    assert.equal(c._endFocus(false), 'Foco encerrado. Sem drama.');
+    inteira('saiu à mão');
+    c.stop();
+  }
+});
+
+test('cena do avesso: Modo Trabalho e tela cheia continuam sem nada', () => {
+  const e = started();
+  e.companion.startFocus(25);
+  e.clock.advance(60e3);
+  e.companion._enterWork('trabalho');
+  e.clock.advance(500);
+  assert.notEqual(e.companion.behavior.anim, 'cat_transcendeu');
+  const f = started();
+  f.companion.fullscreenHidden = true;
+  f.companion.startFocus(25);
+  assert.notEqual(f.companion.behavior.anim, 'cat_transcendeu');
 });

@@ -57,7 +57,7 @@ import { interpretar, EXPLICA } from './dialogue/motor-intencoes.js';
 import { modoCiencia, RESPOSTA_EMERGENCIA, ABERTURAS } from './ciencia.js';
 import { detectComida, detectNamorado, respostaCuidado, comidaVariante, findReacao, reacaoDeContexto, PACOTE_CONFIG } from './pacotes.js';
 import { wear, undress, randomOutfit, outfitChannels, findWardrobeItem, sanitizeOutfit, estaPelado, WEAR_LINES } from './wardrobe.js';
-import { ESPERA_MAX_MS, FALA_TRANSCENDEU, TRANSCENDEU_FALA_MS } from './pensar.js';
+import { ESPERA_MAX_MS, FALA_TRANSCENDEU, TRANSCENDEU_FALA_MS, TRANSCENDEU_MS } from './pensar.js';
 import { DILDO_MS, ATADURA_MS, CANAIS_ATADURA, FALAS_DILDO } from './dildo.js';
 import { AREIA_MS, FALAS_AREIA, FALAS_AREIA_ESPERA, FALAS_AREIA_AGORA_NAO, FALAS_AREIA_PEDIDO, FALAS_CONSOLO_ESPERA, FALA_SO_PRA_VOCE, AREIA_CAMERA_MS, cuDeAreia, pedidoAreia, semanaLivre, diasParaLiberar, diasTexto } from './areia.js';
 import { BALOES_ESTEROIDE } from './esteroide.js';
@@ -3535,7 +3535,8 @@ export class Companion {
     const c = this.conversations.create({ id: 'foco', title: 'Foco com o JoJo', kind: 'reminder' });
     const ciclo = plano ? ` Ciclo ${plano.atual} de ${plano.ciclos}.` : '';
     this.conversations.setStatus(c.id, 'running', `Foco: ${min} min.${ciclo} ${tipo === 'treino' ? 'Treinando junto.' : 'Estudando junto, em silêncio.'}`);
-    this._focusAnim(now);
+    // Entra no foco pelo próprio cu (pedido do João, 23/12/2026); a animação de foco vem em seguida.
+    if (!this._cenaDoAvesso(now)) this._focusAnim(now);
     this._timerFoco();
     this.clock.setTimeout(() => this._focusTick(), 60e3);
     if (plano) return this._fala('focoCiclos', { min, pausa: plano.pausaMin, ciclo: plano.atual, total: plano.ciclos });
@@ -3571,6 +3572,25 @@ export class Companion {
     this.clock.setTimeout(() => this._timerSync(), 0);
     this.conversations.setStatus('foco', 'idle');
     return 'Foco encerrado. Sem drama.';
+  }
+
+  /**
+   * Cena do avesso (a mesma da pesquisa na internet) ao entrar no foco, quando o tempo acaba e quando
+   * ela encerra à mão. Fora disso o foco continua sem animações adicionais. Devolve se tocou.
+   */
+  _cenaDoAvesso(now) {
+    if (this.userHidden || this.fullscreenHidden || this.quitting || !this.started || now < (this.emotionalUntil || 0)) return false;
+    const item = this.catalogById.get('transcendeu');
+    if (!item || !this._requestCatalog('act', this._catalogData(item, 'normal'), now, 'comando')) return false;
+    this.cenaAvessoAte = now + TRANSCENDEU_MS; // desbloqueios do fim do bloco esperam a cena
+    this._applyLayout(true);
+    this._schedule(0);
+    const f = this.focus;
+    // Com a conversa aberta ele não volta ao repouso: retoma o estudo/treino quando a cena termina.
+    if (f) this.clock.setTimeout(() => {
+      if (this.focus === f && !FOCUS_ANIM.test(this.behavior.anim || '')) this._focusAnim(this.clock.now());
+    }, TRANSCENDEU_MS + 50);
+    return true;
   }
 
   _focusAnim(now) {
@@ -3677,21 +3697,24 @@ export class Companion {
     this.clock.setTimeout(() => this._timerSync(), 0);
     // Para de estudar/treinar do lado na hora.
     if (FOCUS_ANIM.test(this.behavior.anim || '')) this.behavior.finish(this.behavior.state, this.clock.now());
+    // Sai do foco pela mesma cena; as comemorações do bloco esperam ela terminar.
+    const espera = this._cenaDoAvesso(this.clock.now()) ? TRANSCENDEU_MS : 0;
     if (!done) {
       this.conversations.setStatus('foco', 'idle');
       return 'Foco encerrado. Sem drama.';
     }
     this.conversations.setStatus('foco', 'ready', 'Bloco concluído. Pausa de 5 min.');
-    this.clock.setTimeout(() => this._viral('tarefa') || this.packEvent('tarefaConcluida', { falar: false }), 2500);
+    this.clock.setTimeout(() => this._viral('tarefa') || this.packEvent('tarefaConcluida', { falar: false }), espera + 2500);
     this.progress.log('foco');
     this._progress('foco', { conta: 'foco', missao: 'foco' });
     // Bloco concluído conta para o hábito do dia (treino ou estudo).
     this.habits.log(f.tipo === 'treino' ? 'treino' : 'estudo', dayKey(new Date()));
-    this.fireEvent('parabens', { speak: false });
+    if (espera) this.clock.setTimeout(() => { if (!this.focus && !this.work) this.fireEvent('parabens', { speak: false }); }, espera);
+    else this.fireEvent('parabens', { speak: false });
     const n = this.progress.st.contas.foco;
     // Incentivo do momento, depois da comemoração de sempre: água na pausa entre ciclos, punho no fim.
     const momento = f.plano && f.plano.atual < f.plano.ciclos ? 'pausa' : 'conclusao';
-    this.clock.setTimeout(() => { if (!this.focus && !this.work) this._focusIncentive(momento, this.clock.now()); }, 4500);
+    this.clock.setTimeout(() => { if (!this.focus && !this.work) this._focusIncentive(momento, this.clock.now()); }, espera + 4500);
     if (f.plano) {
       // Plano de ciclos: pausa e próximo bloco sozinhos; no último, só comemora.
       if (f.plano.atual < f.plano.ciclos) this._startFocusBreak(f);

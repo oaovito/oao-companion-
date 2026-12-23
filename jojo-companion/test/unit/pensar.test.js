@@ -98,6 +98,7 @@ test('internet sem resultado, erro e saúde dela: não transcende', async () => 
 test('modo foco: as animações de pensar ficam de fora e ele responde na hora', async () => {
   const { e, c, passar, responde } = comCerebro({ pesquisa: true });
   c.startFocus(25, 'estudo');
+  await passar(8000); // a cena de entrada do foco termina antes
   const p = c.chat('me conta uma coisa');
   await passar(2000);
   assert.match(c.behavior.anim, /^cat_(estudarJunto|foco)/);

@@ -37,19 +37,30 @@ export async function launch({ userData = fs.mkdtempSync(path.join(os.tmpdir(), 
 
 // Na máquina do GitHub, o terminal do agente (hosted-compute-agent) às vezes toma a frente e o Windows
 // não deixa outro programa passar por cima. Minimizar essa janela devolve a frente para a seguinte, que
-// é a do teste. Só no Actions e só essa janela; a conferência do teste continua igual.
+// é a do teste. Com `hwnd`, também pede ao Windows para pôr a janela do teste na frente (o toque no Alt
+// libera o pedido). Só no Actions; a conferência do teste continua igual.
 const TIRAR_TERMINAL = `
-Add-Type -Namespace JoJo -Name Janela -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int c);'
+Add-Type -Namespace JoJo -Name Janela -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h); [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e);'
 Get-Process WindowsTerminal -ErrorAction SilentlyContinue |
   Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like '*hosted-compute-agent*' } |
   ForEach-Object { [void][JoJo.Janela]::ShowWindowAsync($_.MainWindowHandle, 6); 'minimizado' }
+if ($env:JOJO_FRENTE) {
+  $alvo = [System.IntPtr][long]$env:JOJO_FRENTE
+  for ($i = 0; $i -lt 10 -and [JoJo.Janela]::GetForegroundWindow() -ne $alvo; $i++) {
+    [JoJo.Janela]::keybd_event(18, 0, 0, [System.UIntPtr]::Zero)
+    [void][JoJo.Janela]::SetForegroundWindow($alvo)
+    [JoJo.Janela]::keybd_event(18, 0, 2, [System.UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 200
+  }
+  if ([JoJo.Janela]::GetForegroundWindow() -eq $alvo) { 'na frente' } else { 'atras' }
+}
 `;
-export function tirarTerminalDaFrente() {
+export function tirarTerminalDaFrente(hwnd = '') {
   if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true') return;
   try {
     const comando = Buffer.from(TIRAR_TERMINAL, 'utf16le').toString('base64');
-    const saida = execFileSync('powershell', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', comando], { encoding: 'utf8', timeout: 15000, windowsHide: true });
-    console.log(`JOJO_TERMINAL_CI:${saida.trim() || 'ausente'}`);
+    const saida = execFileSync('powershell', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', comando], { encoding: 'utf8', timeout: 15000, windowsHide: true, env: { ...process.env, JOJO_FRENTE: String(hwnd || '') } });
+    console.log(`JOJO_TERMINAL_CI:${saida.trim().split(/\s*\n\s*/).join(', ') || 'ausente'}`);
   } catch (e) { console.log(`JOJO_TERMINAL_CI:erro ${e.message.slice(0, 200)}`); }
 }
 

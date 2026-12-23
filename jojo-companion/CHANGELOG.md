@@ -7,11 +7,14 @@
 - Pensando com a internet: ele fareja uma trilha de pó até o próprio cu, enfia a cabeça, é engolido por si
   mesmo (bombado e sem roupa nenhuma), sai do avesso com as tripas para fora e volta flutuando, iluminado: "Transcendi." e a resposta.
 - Modo foco: as animações adicionais ficam de fora (rebolado, consolo semanal, pensar). Só tocam as do próprio foco.
+- Modo foco: ele entra e sai pelo próprio cu. A cena do avesso toca ao começar, quando o tempo acaba e quando a Emanuele
+  encerra à mão.
 
 ### Como testar
 - Perguntar algo que ele demore a responder: os três pontos aparecem na cabeça e somem com a resposta.
 - Perguntar "o que é potencial zeta?": trilha, avesso, "Transcendi." e a resposta com as fontes.
-- Ligar o modo foco e perguntar de novo: ele responde sem sair da animação de foco.
+- Ligar o modo foco: a cena do avesso toca e ele começa a estudar; encerrar o foco: ela toca de novo.
+- No meio do foco, perguntar de novo: ele responde sem sair da animação de foco.
 
 ## 0.49.8 — 2026-12-12
 

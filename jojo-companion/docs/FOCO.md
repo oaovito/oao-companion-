@@ -51,6 +51,13 @@ ampulheta fecha por equivalência visual: vira 180° com a areia toda embaixo, q
 é o mesmo desenho do começo. Nenhuma usa efeito de partícula, corte seco ou
 mudança de opacidade.
 
+## Entrada e saída do foco
+
+Pedido do João em 23/12/2026: a cena do avesso (`transcendeu`, 7 s, a mesma da pesquisa na internet) toca sempre que
+o foco começa, quando o tempo do bloco acaba e quando ela encerra à mão (`Companion._cenaDoAvesso`). Vale para cada
+bloco de um plano de ciclos. Depois da entrada vem a animação de foco; na saída, a comemoração, o incentivo e os
+desbloqueios esperam a cena terminar. Em Modo Trabalho e tela cheia ela não toca.
+
 ## Rebolado no foco
 
 Desligado por padrão desde 23/12/2026 (pedido do João: no modo foco as animações adicionais ficam de fora, no

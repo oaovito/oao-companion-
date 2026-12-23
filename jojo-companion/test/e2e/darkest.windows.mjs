@@ -29,8 +29,9 @@ test('Darkest Windows: processo Steam verificado, foreground/segundo plano, fech
     const executablePath = path.join(gameFolder, 'Darkest.exe');
     game = await _electron.launch({ executablePath, args: [fixture] });
     const window = await game.firstWindow(); await window.bringToFront();
-    tirarTerminalDaFrente();
-    await waitFor(main.app, () => globalThis.__jojo.fullscreenInfo().last?.darkest?.active, 12000);
+    tirarTerminalDaFrente(await game.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNativeWindowHandle().readUInt32LE(0)));
+    try { await waitFor(main.app, () => globalThis.__jojo.fullscreenInfo().last?.darkest?.active, 12000); }
+    catch (error) { error.message += JSON.stringify(await main.app.evaluate(() => globalThis.__jojo.fullscreenInfo().last)); throw error; }
     assert.equal(await main.app.evaluate(() => globalThis.__jojo.fullscreenInfo().last.darkest.running), true);
     const opened = main.app.waitForEvent('window'); await main.app.evaluate(() => globalThis.__jojo.companion.openApp());
     const central = await opened; await central.bringToFront();
