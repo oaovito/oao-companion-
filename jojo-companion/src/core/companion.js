@@ -1784,7 +1784,7 @@ export class Companion {
     this.clock.clearTimeout(thinkTimer);
     if (epoch !== (this.chatEpoch || 0)) return { cancelled: true, conversationId: conv.id };
     if (thinking) this.hideBubble();
-    // Achou na internet: entra no próprio umbigo e a resposta sai quando ele volta iluminado.
+    // Achou na internet: entra no próprio cu, vira do avesso e a resposta sai quando ele volta iluminado.
     const achouNaInternet = !!(reply && (reply.web || reply.linhaFontes) && !reply.webError && !reply.webNotFound);
     const transcendeu = achouNaInternet && this._pensandoNaConversa() === 'pesquisando' && this.playCatalog('transcendeu', { source: 'evento', speak: false });
     if (transcendeu) {

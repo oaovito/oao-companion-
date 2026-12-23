@@ -11,6 +11,7 @@ import { rigComVirais } from '../../core/virais.js';
 import { rigComRituais } from '../../core/rituais.js';
 import { desenharComVirais, prepararAreia } from '../shared/virais-desenho.js';
 import { rigComAreia } from '../../core/areia.js';
+import { rigComPensar } from '../../core/pensar.js';
 import { rigComTimers } from '../../core/timer-anims.js';
 import { rigComClima } from '../../core/clima-anims.js';
 import { rigComMonster } from '../../core/monster.js';
@@ -97,7 +98,7 @@ async function init() {
   // Loja de JOJOcoins: visuais, objetos, aura e forma Megalodon (peças só com o canal ligado).
   // Animes: roupa do kit, acessórios e efeitos dos pacotes temáticos (cores do pacote em rig.extra).
   // A areia na praia esconde o JoJo de frente enquanto o modelo de costas aparece (por último: vale para todos os grupos).
-  rig = new RigRenderer(rigComAreia(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis)))))))))))));
+  rig = new RigRenderer(rigComPensar(rigComAreia(rigComMonster(rigComAnime(rigComLoja(rigComClima(rigComRituais(rigComTimers(rigComVirais(rigComEsteroide(rigComDildo(rigComRebolado(rigComVisuais(assets.rig, assets.niveis))))))))))))));
   effects = new Effects({ ground: rig.ground, center: rig.box.width / 2 });
   lojaFx = new LojaFx({ ground: rig.ground, center: rig.box.width / 2 });
   effects.loadFoods(assets.foods || []);

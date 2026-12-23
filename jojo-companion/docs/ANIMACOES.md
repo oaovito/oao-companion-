@@ -420,12 +420,13 @@ Desligadas por contradizer a regra de o JoJo ser contra dormir: .
 
 ## Animações de pensar (23/12/2026)
 
-`src/core/pensar.js` (quadros-chave, canais `pn*`) e `src/renderer/shared/pensar-desenho.js` (pontos, trilha, espiral,
-redemoinho e luz, desenhados só enquanto os canais estão ligados):
+`src/core/pensar.js` (quadros-chave, canais `pn*`) e `src/renderer/shared/pensar-desenho.js` (pontos e luz) com
+`avesso-desenho.js` (modelo de perfil, tripas e respingos), desenhados só enquanto os canais estão ligados:
 
 - `pensando`: três pontos na cabeça, em laço até a resposta chegar.
-- `pesquisando`: fareja a trilha em volta de si mesmo, em laço enquanto a pesquisa na internet dura.
-- `transcendeu`: entra no próprio umbigo e volta iluminado; a resposta sai aos 2,7 s com "Transcendi.". Só quando a
+- `pesquisando`: de perfil, fareja a carreira até o próprio cu, engasga com o fedor e volta, em laço enquanto a pesquisa na internet dura.
+- `transcendeu`: enfia a cabeça no próprio cu, é engolido, sai do avesso (cor de carne pelo canal `moodAvesso`), desvira e
+  flutua iluminado; escatológico, nada sexual, sempre de bermuda; a resposta sai aos 4,1 s com "Transcendi.". Só quando a
   pesquisa achou algo; erro, nada encontrado e saúde pessoal respondem direto.
 
 Na conversa, `Companion._pensarNaConversa` segura a animação e `_pararDePensar` a solta. No foco elas não tocam (fica o

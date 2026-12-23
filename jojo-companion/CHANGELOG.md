@@ -4,13 +4,13 @@
 
 ### Novidades
 - Pensando: três pontos flutuam em cima da cabeça do JoJo, com a mão no queixo, até a resposta sair.
-- Pensando com a internet: ele fareja uma trilha de pó dando a volta em si mesmo, é sugado pelo próprio
-  umbigo e volta flutuando, iluminado: "Transcendi." e a resposta.
+- Pensando com a internet: ele fareja uma trilha de pó até o próprio cu, enfia a cabeça, é engolido por si
+  mesmo, sai do avesso com as tripas para fora e volta flutuando, iluminado: "Transcendi." e a resposta.
 - Modo foco: as animações adicionais ficam de fora (rebolado, consolo semanal, pensar). Só tocam as do próprio foco.
 
 ### Como testar
 - Perguntar algo que ele demore a responder: os três pontos aparecem na cabeça e somem com a resposta.
-- Perguntar "o que é potencial zeta?": trilha, umbigo, "Transcendi." e a resposta com as fontes.
+- Perguntar "o que é potencial zeta?": trilha, avesso, "Transcendi." e a resposta com as fontes.
 - Ligar o modo foco e perguntar de novo: ele responde sem sair da animação de foco.
 
 ## 0.49.8 — 2026-12-12

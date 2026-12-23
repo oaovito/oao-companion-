@@ -1,23 +1,21 @@
-// Desenho das animações de pensar (src/core/pensar.js): os três pontos em cima da cabeça, a trilha
-// de pó que dá a volta no JoJo, a espiral até o umbigo, o redemoinho e a luz de quem transcendeu.
-// Tudo sai só dos canais `pn*` da pose: o mesmo instante dá sempre o mesmo quadro.
-import { UMBIGO, CHAO, TRANSCENDEU_MS } from '../../core/pensar.js';
+// Desenho das animações de pensar (src/core/pensar.js): os três pontos em cima da cabeça, a cena de
+// perfil e do avesso (avesso-desenho.js) e a luz de quem transcendeu. Tudo sai só dos canais `pn*` da
+// pose: o mesmo instante dá sempre o mesmo quadro.
+import { AVESSO, TRANSCENDEU_MS } from '../../core/pensar.js';
+import { cenaFarejando, cenaMergulho, respingo, tripas } from './avesso-desenho.js';
 
 const TAU = Math.PI * 2;
 const CONTORNO = '#1b2647';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const CX = 90;
-const TRILHA = { rx: 60, ry: 10, y: CHAO - 1 };
-// Quanto a ponta farejada vai na frente dele (radianos).
-const ADIANTE = 0.55;
 
 /** A cena de pensar está ligada nesta pose? */
 export function temPensar(pose) {
-  return (pose.pnPontos || 0) > 0.01 || (pose.pnTrilha || 0) > 0.01 || (pose.pnFunil || 0) > 0.001 || (pose.pnVortice || 0) > 0.01 || (pose.pnEstouro || 0) > 0.001 || (pose.pnLuz || 0) > 0.01;
+  return ['pnPontos', 'pnFareja', 'pnMergulho', 'pnAvesso', 'pnRespingo', 'pnEstouro', 'pnLuz'].some((c) => (pose[c] || 0) > 0.001);
 }
 
 /** Desenha a camada de trás (`atras`) ou da frente, no mesmo espaço do RigRenderer. */
-export function desenharPensar(ctx, pose, { origin, scale = 1, facing = 1, alpha = 1 }, atras) {
+export function desenharPensar(rig, ctx, pose, { origin, scale = 1, facing = 1, alpha = 1 }, atras) {
   ctx.save();
   ctx.translate(origin.x, origin.y);
   ctx.scale(scale, scale);
@@ -28,13 +26,25 @@ export function desenharPensar(ctx, pose, { origin, scale = 1, facing = 1, alpha
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const t = pose.pnT || 0;
-  if (pose.pnTrilha > 0.01) trilha(ctx, t, pose.pnTrilha, atras);
-  if (pose.pnFunil > 0.001) espiral(ctx, t, pose.pnFunil, atras);
+  const s = (t * TRANSCENDEU_MS) / 1000;
   if (atras) {
     if (pose.pnLuz > 0.01) { luz(ctx, pose, t); orbita(ctx, pose, t, true); }
   } else {
-    if (pose.pnTrilha > 0.01) fungada(ctx, pose, t);
-    if (pose.pnVortice > 0.01) redemoinho(ctx, pose.pnVortice, t);
+    // O perfil entra e sai junto com o JoJo de frente (`areiando`), nunca os dois ao mesmo tempo.
+    if ((pose.areiando || 0) >= 0.5) {
+      // Pele por parte: o visual vestido pode pintar cabeça, braços e pernas (cai na cor do corpo).
+      const C = (k) => { const c = rig.color(k); return c === k && k.startsWith('nv') ? rig.color('body') : c; };
+      if (pose.pnMergulho >= 0.5) cenaMergulho(ctx, C, s);
+      else if (pose.pnFareja >= 0.5) cenaFarejando(ctx, C, t);
+    }
+    if (pose.pnAvesso >= 0.5) {
+      ctx.save();
+      const e = pose.scale ?? 1;
+      ctx.translate(CX, 167); ctx.scale(e, e); ctx.translate(-CX, -167);
+      tripas(ctx, pose, s - AVESSO.inicio);
+      ctx.restore();
+    }
+    if (pose.pnRespingo > 0.001) respingo(ctx, pose.pnRespingo);
     if (pose.pnEstouro > 0.001) estouro(ctx, pose.pnEstouro);
     if (pose.pnLuz > 0.01) { aureola(ctx, pose, t); orbita(ctx, pose, t, false); }
     if (pose.pnPontos > 0.01) pontos(ctx, pose, t);
@@ -68,139 +78,10 @@ function pontos(ctx, pose, t) {
   ctx.restore();
 }
 
-// Pontos da trilha com espessura irregular (pó, não tinta). `pts`: [x, y, espessura].
-function faixaDePo(ctx, pts) {
-  if (pts.length < 2) return;
-  const passar = (extra, cor) => {
-    ctx.strokeStyle = cor;
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineWidth = pts[i][2] + extra;
-      ctx.beginPath();
-      ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
-      ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
-    }
-  };
-  passar(3, CONTORNO);
-  passar(0, '#f7fafc');
-  // Grãos soltos na beirada.
-  ctx.fillStyle = '#ffffff';
-  for (let i = 2; i < pts.length; i += 3) {
-    ctx.beginPath();
-    ctx.arc(pts[i][0] + ((i * 7) % 5) - 2, pts[i][1] + (((i * 11) % 7) - 3) * 0.9, 0.9, 0, TAU);
-    ctx.fill();
-  }
-}
-
-const noChao = (a) => [CX + TRILHA.rx * Math.sin(a), TRILHA.y + TRILHA.ry * Math.cos(a)];
-
-/** Carreira no chão dando a volta nele: some na ponta farejada e reaparece atrás. */
-function trilha(ctx, t, alfa, atras) {
-  const ponta = TAU * t + ADIANTE;
-  const N = 84;
-  let trecho = [];
-  ctx.save();
-  ctx.globalAlpha *= clamp(alfa, 0, 1);
-  for (let i = 0; i <= N; i++) {
-    const u = i / N; // 0 na ponta farejada, 1 no fim da carreira
-    const a = ponta + u * TAU * 0.86;
-    const [x, y] = noChao(a);
-    const fundo = Math.cos(a) < 0;
-    if (fundo === atras) {
-      const grossura = Math.min(1, (1 - u) * 6 + 0.12) * (5 + 0.9 * Math.sin(a * 17));
-      trecho.push([x, y, Math.max(0.6, grossura * (fundo ? 0.75 : 1))]);
-    } else if (trecho.length) { faixaDePo(ctx, trecho); trecho = []; }
-  }
-  faixaDePo(ctx, trecho);
-  ctx.restore();
-}
-
-/** O pó subindo da ponta da carreira até o nariz, em fungadas. */
-function fungada(ctx, pose, t) {
-  const [x0, y0] = noChao(TAU * t + ADIANTE);
-  const giro = ((pose.rootRot || 0) * Math.PI) / 180;
-  const s = pose.scale ?? 1;
-  const alto = 105 * (pose.squashY ?? 1) * s; // do chão ao nariz
-  const x1 = CX + (pose.rootX || 0) + Math.sin(giro) * alto;
-  const y1 = CHAO + (pose.rootY || 0) - Math.cos(giro) * alto;
-  const n = 16;
-  ctx.save();
-  for (let i = 0; i < n; i++) {
-    const u = (t * 6 + i / n) % 1;
-    const m = 1 - u;
-    // Curva por fora do corpo: passa na frente dele, puxada para o nariz.
-    const px = x0 + (x0 - CX) * 0.35, py = (y0 + y1) / 2;
-    const tremor = 2.4 * m * Math.sin(i * 5 + u * 12);
-    const x = m * m * x0 + 2 * m * u * px + u * u * x1 + tremor;
-    const y = m * m * y0 + 2 * m * u * py + u * u * y1;
-    ctx.globalAlpha = Math.min(1, u * 5) * (u > 0.92 ? (1 - u) / 0.08 : 1) * 0.95;
-    ctx.beginPath();
-    ctx.arc(x, y, 1 + 1.7 * m, 0, TAU);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = 'rgba(27,38,71,0.55)';
-    ctx.lineWidth = 1;
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** A carreira sai do chão em espiral e fecha no umbigo. `f` 0 = roda no chão, 1 = toda no umbigo. */
-function espiral(ctx, t, f, atras) {
-  const s = (t * TRANSCENDEU_MS) / 1000;
-  const N = 110;
-  const some = clamp((s - 1.3) / 0.55, 0, 1); // engolida pelo umbigo
-  let trecho = [];
-  for (let i = 0; i <= N * (1 - some); i++) {
-    const u = i / N; // 0 no chão, 1 na ponta de cima
-    const sobe = clamp(f * 1.25 - (1 - u) * 0.9 * (1 - f * 0.35), 0, 1);
-    const a = ADIANTE - u * TAU * (1 + 1.6 * f) - s * s * 7;
-    const raio = 1 - sobe * 0.97;
-    const x = CX + TRILHA.rx * raio * Math.sin(a);
-    const y = TRILHA.y + (UMBIGO.y - TRILHA.y) * sobe + TRILHA.ry * raio * Math.cos(a);
-    if ((Math.cos(a) < 0) === atras) trecho.push([x, y, 5 * (0.45 + 0.55 * raio)]);
-    else if (trecho.length) { faixaDePo(ctx, trecho); trecho = []; }
-  }
-  faixaDePo(ctx, trecho);
-}
-
-/** Redemoinho no umbigo: braços de galáxia girando em volta de um buraco escuro. */
-function redemoinho(ctx, f, t) {
-  const s = (t * TRANSCENDEU_MS) / 1000;
-  ctx.save();
-  ctx.translate(UMBIGO.x, UMBIGO.y);
-  const R = 27 * f;
-  ctx.beginPath();
-  ctx.arc(0, 0, R, 0, TAU);
-  ctx.fillStyle = '#2a1a5e';
-  ctx.strokeStyle = CONTORNO;
-  ctx.lineWidth = 3;
-  ctx.fill();
-  ctx.stroke();
-  ctx.rotate(-s * 11);
-  for (const [k, cor, larg] of [[0, '#7c4dff', 5], [0.5, '#40c4ff', 4], [0.25, '#ffd54f', 2.2], [0.75, '#f7fafc', 2.2]]) {
-    ctx.beginPath();
-    for (let i = 0; i <= 26; i++) {
-      const u = i / 26;
-      const a = k * TAU + u * 4.4;
-      const r = R * 0.94 * (1 - u) ** 0.8;
-      if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.strokeStyle = cor;
-    ctx.lineWidth = larg * f;
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.arc(0, 0, R * 0.2, 0, TAU);
-  ctx.fillStyle = '#0b0820';
-  ctx.fill();
-  ctx.restore();
-}
-
 /** Clarão da volta: anel que abre e raios curtos. */
 function estouro(ctx, u) {
   ctx.save();
-  ctx.translate(UMBIGO.x, UMBIGO.y - 22 * u);
+  ctx.translate(CX, 118 - 22 * u);
   ctx.globalAlpha *= 1 - u;
   ctx.strokeStyle = '#fff3c4';
   ctx.lineWidth = 9 * (1 - u) + 1;
@@ -261,7 +142,7 @@ function aureola(ctx, pose, t) {
     ctx.stroke();
   }
   // Terceiro olho (abre depois da volta), acompanhando a cabeça.
-  const abre = clamp((s - 2.75) / 0.3, 0, 1) * clamp((5.1 - s) / 0.25, 0, 1);
+  const abre = clamp((s - 4.2) / 0.3, 0, 1) * clamp((6.5 - s) / 0.25, 0, 1);
   if (abre > 0.02) {
     ctx.save();
     ctx.translate(CX, 86);

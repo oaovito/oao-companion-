@@ -1,4 +1,4 @@
-// Animações de pensar (pedido do João, 23/12/2026): três pontos na cabeça e a trilha da internet.
+// Animações de pensar (pedido do João, 23/12/2026): três pontos na cabeça e, na internet, do avesso.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -58,7 +58,7 @@ test('pensando: três pontos na cabeça até a resposta chegar, por mais que dem
   e.companion.stop();
 });
 
-test('internet: fareja, transcende e a resposta sai quando ele volta', async () => {
+test('internet: fareja, vira do avesso, transcende e a resposta sai quando ele volta', async () => {
   const { e, c, passar, responde } = comCerebro({ pesquisa: true });
   const p = c.chat('me conta uma coisa');
   await passar(3000);
@@ -68,7 +68,7 @@ test('internet: fareja, transcende e a resposta sai quando ele volta', async () 
   assert.match(c.behavior.anim, /^cat_transcendeu/);
   const ultima = () => c.conversations.current().messages.at(-1);
   await passar(TRANSCENDEU_FALA_MS - 300);
-  assert.equal(ultima().who, 'user', 'ainda dentro do umbigo');
+  assert.equal(ultima().who, 'user', 'ainda do avesso');
   await passar(400);
   const r = await p;
   assert.match(r.text, /^Transcendi\. É a mitocôndria\. \(Fontes: Wikipédia\)$/);

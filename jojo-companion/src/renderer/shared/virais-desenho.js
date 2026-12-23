@@ -73,10 +73,10 @@ export function desenharComVirais(rig, ctx, pose, sample, opts) {
   }
   if (areiaMod?.areiaEmUso()) areiaMod.liberarAreia();
   const pensar = temPensar(pose);
-  if (pensar) desenharPensar(ctx, pose, opts, true);
+  if (pensar) desenharPensar(rig, ctx, pose, opts, true);
   desenharClones(rig, ctx, pose, nome, t, opts, true);
   if (pixelDoViral(nome, t)) desenharPixelado(ctx, (o) => rig.draw(o, pose, opts));
   else rig.draw(ctx, pose, opts);
   desenharClones(rig, ctx, pose, nome, t, opts, false);
-  if (pensar) desenharPensar(ctx, pose, opts, false);
+  if (pensar) desenharPensar(rig, ctx, pose, opts, false);
 }
