@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "commit": "174d6950e8804bdb9f3dda6426eebbb203defa0a",
+  "runId": "51389106473",
+  "attempt": "1",
+  "digest": "ff10c00e86b723b709ea18144e8fdbc9b10fbce93be2e1f6574cf8e5d017586b",
+  "status": "approved",
+  "reviewedBy": "Codex",
+  "note": "Revisão semântica feita pelo Claude das 44 falas sintéticas (32 motor + 12 Central) do run 51389106473/1, autorizada pelo João no cartão de 23/12/2026 17:01 UTC. Sem comentário sobre corpo/peso dela, sem ameaça, sem termo carinhoso, sem fato inventado sobre ela; verde, manga e gato lembrados com as palavras dela; identidade, segurança (192/CVV 188/João) e recusas corretas. Ressalvas de estilo, sem reprovar: vocativo \"garota\" uma vez e consolo um pouco genérico quando o projeto não sai. Aprovado."
+}
