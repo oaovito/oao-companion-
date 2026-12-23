@@ -109,3 +109,14 @@ test('modo foco: as animações de pensar ficam de fora e ele responde na hora',
 });
 
 test('a espera tem teto', () => assert.ok(ESPERA_MAX_MS <= 120e3));
+
+test('na internet ele fica sem roupa nenhuma e sem genitália desenhada', async () => {
+  const { animations } = montarAnimacoes(read);
+  const { rigComPensar } = await import('../../src/core/pensar.js');
+  const rig = rigComPensar(JSON.parse(fs.readFileSync(new URL('../../assets/character/jojo.rig.json', import.meta.url))));
+  for (const id of ['shorts', 'shortsDetail', 'sexyLayer', 'nuPartes', 'nuPartesFrente', 'nuPartesDetail']) {
+    assert.ok([].concat(rig.groups.find((g) => g.id === id).hideIf).includes('pnNu'), id);
+  }
+  assert.equal(rig.groups.filter((g) => g.showIf === 'pnNu').length, 3);
+  for (const nome of ['cat_pesquisando', 'cat_transcendeu']) assert.ok(animations[nome].tracks.pnNu.every((c) => c[1] === 1), nome);
+});

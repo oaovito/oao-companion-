@@ -426,7 +426,8 @@ Desligadas por contradizer a regra de o JoJo ser contra dormir: .
 - `pensando`: três pontos na cabeça, em laço até a resposta chegar.
 - `pesquisando`: de perfil, fareja a carreira até o próprio cu, engasga com o fedor e volta, em laço enquanto a pesquisa na internet dura.
 - `transcendeu`: enfia a cabeça no próprio cu, é engolido, sai do avesso (cor de carne pelo canal `moodAvesso`), desvira e
-  flutua iluminado; escatológico, nada sexual, sempre de bermuda; a resposta sai aos 4,1 s com "Transcendi.". Só quando a
+  flutua iluminado; escatológico, nada sexual; bombado e pelado o tempo todo (canal `pnNu`: sem
+  bermuda, fantasia nem visual, e sem genitália desenhada); a resposta sai aos 4,1 s com "Transcendi.". Só quando a
   pesquisa achou algo; erro, nada encontrado e saúde pessoal respondem direto.
 
 Na conversa, `Companion._pensarNaConversa` segura a animação e `_pararDePensar` a solta. No foco elas não tocam (fica o

@@ -1,11 +1,11 @@
 # CHANGELOG
 
-## 0.49.9 — a publicar
+## 0.49.9 — 2026-12-23
 
 ### Novidades
 - Pensando: três pontos flutuam em cima da cabeça do JoJo, com a mão no queixo, até a resposta sair.
 - Pensando com a internet: ele fareja uma trilha de pó até o próprio cu, enfia a cabeça, é engolido por si
-  mesmo, sai do avesso com as tripas para fora e volta flutuando, iluminado: "Transcendi." e a resposta.
+  mesmo (bombado e sem roupa nenhuma), sai do avesso com as tripas para fora e volta flutuando, iluminado: "Transcendi." e a resposta.
 - Modo foco: as animações adicionais ficam de fora (rebolado, consolo semanal, pensar). Só tocam as do próprio foco.
 
 ### Como testar

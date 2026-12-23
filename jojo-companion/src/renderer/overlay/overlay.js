@@ -608,9 +608,11 @@ function draw(now) {
     pose.pupilY = (pose.pupilY || 0) * 0.4 + s.gaze.y * 0.6;
   }
   if (s.noseDust) pose.noseDust = 1;
-  if (s.costume) pose[`costume_${s.costume}`] = 1;
+  // Pensando na internet: pelado do começo ao fim, sem fantasia, guarda-roupa nem visual por cima.
+  const semRoupa = (pose.pnNu || 0) >= 0.5;
+  if (s.costume && !semRoupa) pose[`costume_${s.costume}`] = 1;
   // Guarda-roupa: peças escolhidas por ela (canais costume_*, prop_*, sexy).
-  if (s.outfit) Object.assign(pose, s.outfit);
+  if (s.outfit && !semRoupa) Object.assign(pose, s.outfit);
   // Visuais liberados por nível (coroa, colar, cinturão, aura…).
   // Luto do Shape: durante o funeral ele vomita e chora (boca aberta, cinza de tristeza).
   if (s.funeral) {
@@ -624,7 +626,7 @@ function draw(now) {
   }
   // Animação com fantasia inteira (Tigresa, memes BR): os visuais vestidos saem durante ela,
   // para nada ficar por cima da fantasia nem brigar com a pele do personagem.
-  const fantasiaInteira = ehAnimFantasia(sample.name);
+  const fantasiaInteira = ehAnimFantasia(sample.name) || semRoupa;
   if (s.visualNivel && !fantasiaInteira) Object.assign(pose, s.visualNivel);
   // Pacote de anime vestido: as cores dele valem só nas peças do pacote (chaves ak*).
   rig.extra = s.anime?.paleta || null;
@@ -637,7 +639,7 @@ function draw(now) {
   // Êxtase Anabólico: os músculos incham por cima do corpo que ela vestiu (visual largo continua largo).
   if (pose.stMusculo) pose.nvCorpo = (pose.nvCorpo ?? 1) * pose.stMusculo;
   if (reduced && sample.name === 'esteroide') pose.rootX = 0; // sem tremedeira no movimento reduzido
-  if (s.sexy) pose.sexy = 1;
+  if (s.sexy && !semRoupa) pose.sexy = 1;
   if (sample.name === 'snort' && sample.t > 0.55 && !puffDone && !reduced) {
     effects.burst('powderPuff', now, 6);
     puffDone = true;

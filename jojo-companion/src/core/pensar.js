@@ -47,6 +47,7 @@ const FAIXAS_PENSANDO = {
 // O desenho de perfil (src/renderer/shared/avesso-desenho.js) anda por `pnT`; `areiando` esconde o
 // JoJo de frente enquanto isso (o mesmo canal da Areia na praia).
 const FAIXAS_PESQUISANDO = {
+  pnNu: fixo(1),
   areiando: fixo(1),
   pnFareja: fixo(1),
   pnT: [[0, 0], [1, 1, 'linear']],
@@ -68,6 +69,7 @@ const k = (...pts) => {
 // 3,7–4 desvira num clarão · 4–6,4 flutua iluminado e responde · 6,4–7 pousa.
 export const AVESSO = Object.freeze({ inicio: 2.3, fim: 3.7 });
 const FAIXAS_TRANSCENDEU = {
+  pnNu: fixo(1),
   areiando: k([0, 1], [2.3, 0, 'step']),
   pnMergulho: k([0, 1], [2.3, 0, 'step']),
   pnT: [[0, 0], [1, 1, 'linear']],
@@ -101,10 +103,32 @@ const FAIXAS_TRANSCENDEU = {
 };
 
 /** Cor de carne viva do avesso; só vale com o canal `moodAvesso`. */
-const MOOD_AVESSO = { max: 1, to: { body: '#d9616b', nvCabecaPele: '#d9616b', nvBracos: '#c9535e', nvPernas: '#c9535e', bodyShade: '#b8444f', muscle: '#8c2630', cream: '#f0a3a0', shorts: '#8a8fa3', stripe: '#c9ccd8' } };
+const MOOD_AVESSO = { max: 1, to: { body: '#d9616b', nvCabecaPele: '#d9616b', nvBracos: '#c9535e', nvPernas: '#d9616b', bodyShade: '#b8444f', muscle: '#8c2630', cream: '#f0a3a0', shorts: '#d9616b', stripe: '#d9616b' } };
+// Sem roupa nenhuma na cena inteira (pedido do João): o canal `pnNu` tira bermuda e sunga e mostra o
+// quadril liso, sem genitália, porque a cena é escatológica e não sexual.
+const QUADRIL_LISO = {
+  id: 'pnQuadrilFundo', outline: true, showIf: 'pnNu', hideIf: ['mooning', 'areiando'],
+  parts: [{ id: 'pnQuadrilBase', fill: 'body', path: 'M63,122 L117,122 C122,131 124,140 124,152 L56,152 C56,140 58,131 63,122 Z' }],
+};
+// Só preenchimento por cima das emendas com o tronco e as pernas: nada de barra que pareça short.
+const QUADRIL_FRENTE = { ...QUADRIL_LISO, id: 'pnQuadrilFrente', outline: false };
+const QUADRIL_TRACOS = {
+  id: 'pnQuadrilTracos', outline: false, showIf: 'pnNu', hideIf: ['mooning', 'areiando'],
+  parts: [
+    { id: 'pnBarriga', fill: 'cream', path: 'M74,120 L106,120 L103,133 L90,141 L77,133 Z' },
+    { id: 'pnVirilha', fill: 'muscle', alpha: 0.75, path: 'M66,128 Q70,136 79,142 Q68,138 64,130 Z M114,128 Q110,136 101,142 Q112,138 116,130 Z' },
+    { id: 'pnAbdomen', fill: 'muscle', alpha: 0.75, path: 'M89.2,119 L90.8,119 L90.8,136 L89.2,136 Z M80,127 L100,127 L100,128.8 L80,128.8 Z' },
+  ],
+};
 export function rigComPensar(rig) {
   if (!rig || rig.moods?.moodAvesso) return rig;
-  return { ...rig, moods: { ...(rig.moods || {}), moodAvesso: MOOD_AVESSO } };
+  const groups = (rig.groups || []).flatMap((g) => {
+    if (g.id === 'legs') return [QUADRIL_LISO, g];
+    if (g.id === 'shorts') return [QUADRIL_FRENTE, QUADRIL_TRACOS, { ...g, hideIf: [...[].concat(g.hideIf || []), 'pnNu'] }];
+    if (['shortsDetail', 'sexyLayer', 'quadrilNu', 'quadrilNuDetail', 'nuPartes', 'nuPartesFrente', 'nuPartesDetail'].includes(g.id)) return [{ ...g, hideIf: [...[].concat(g.hideIf || []), 'pnNu'] }];
+    return [g];
+  });
+  return { ...rig, groups, moods: { ...(rig.moods || {}), moodAvesso: MOOD_AVESSO } };
 }
 
 const comum = { categoria: 'atencao', listas: {}, frequencia: 'comum' };

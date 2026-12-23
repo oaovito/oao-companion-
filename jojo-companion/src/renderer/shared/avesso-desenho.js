@@ -1,7 +1,7 @@
 // Pensando na internet (pedido do João, 23/12/2026): humor escatológico, nada sexual. O JoJo de perfil
 // fareja a carreira de pó que passa por baixo dele e sobe até o próprio cu, enfia a cabeça lá dentro, é
 // engolido por si mesmo e sai do avesso (carne, costelas e tripas para fora). Modelo próprio de perfil,
-// de bermuda (rasgada atrás), com as cores do rig. Tudo sai do instante `s`: nada fica guardado.
+// pelado, bombado de fisiculturista em todos os quadros e sem genitália, com as cores do rig. Tudo sai do instante `s`: nada fica guardado.
 
 const TAU = Math.PI * 2;
 const CHAO = 167;
@@ -14,10 +14,11 @@ const entre = (s, a, b) => suave((s - a) / (b - a));
 export const BURACO = { x: 121, y: 105 };
 const QUADRIL = { x: 98, y: 104 };
 // Coluna, do quadril à cabeça, em três poses: cheirando o chão na frente, entre as pernas e na porta.
-const FRENTE = [[98, 104], [84, 74], [58, 60], [32, 76], [20, 104], [28, 128]];
-const MEIO = [[98, 104], [76, 70], [42, 66], [18, 98], [34, 134], [82, 138]];
-const PORTA = [[98, 104], [72, 66], [30, 72], [14, 122], [74, 154], [153, 128]];
-const RAIOS = [23, 25, 26, 21, 15, 12];
+const FRENTE = [[98, 104], [82, 78], [54, 66], [26, 78], [10, 106], [20, 130]];
+const MEIO = [[98, 104], [74, 74], [38, 70], [10, 98], [30, 132], [82, 138]];
+const PORTA = [[98, 104], [70, 72], [26, 74], [6, 114], [70, 144], [153, 128]];
+// Silhueta em V: cintura fina, dorsal e peito enormes, trapézio e pescoço grossos.
+const RAIOS = [21, 19, 37, 35, 25, 17];
 
 const mistura = (A, B, k) => A.map(([x, y], i) => [lerp(x, B[i][0], k), lerp(y, B[i][1], k)]);
 /** Pose da coluna: 0 chão da frente, 1 entre as pernas, 2 na porta. */
@@ -55,12 +56,23 @@ function carreira(ctx, comido, contorno) {
   if (pts.length > 1) tubo(ctx, pts, '#f7fafc', contorno);
 }
 
+/** Coxa e panturrilha de quem não falta no treino de perna. `puxa`: o pé é sugado para o buraco. */
 function perna(ctx, C, x, puxa, cor) {
-  // `puxa`: o pé é sugado para cima, em direção ao buraco.
   const pe = [lerp(x, BURACO.x, puxa), lerp(159, BURACO.y + 4, puxa)];
   const k = 1 - 0.55 * puxa;
-  const jo = [lerp((QUADRIL.x + x) / 2 - 4, BURACO.x + 20 * Math.sin(puxa * Math.PI), puxa), lerp(133, 118, puxa)];
-  tubo(ctx, [...reta(QUADRIL.x + (x - QUADRIL.x) * 0.5, 116, 16 * k, jo[0], jo[1], 13 * k), ...reta(jo[0], jo[1], 13 * k, pe[0], pe[1], 9 * k)], cor, C('outline'));
+  const cx = QUADRIL.x + (x - QUADRIL.x) * 0.6;
+  const jo = [lerp(x - 5, BURACO.x + 20 * Math.sin(puxa * Math.PI), puxa), lerp(138, 118, puxa)];
+  const coxa = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return [lerp(cx, jo[0], u) - 4 * Math.sin(u * Math.PI), lerp(114, jo[1], u), (lerp(20, 13, u) + 4 * Math.sin(u * Math.PI)) * k]; });
+  const canela = Array.from({ length: 11 }, (_, i) => { const u = i / 10; return [lerp(jo[0], pe[0], u) + 5 * Math.sin(u * Math.PI), lerp(jo[1], pe[1], u), (lerp(12, 9, u) + 5 * Math.sin(Math.min(1, u * 1.3) * Math.PI)) * k]; });
+  tubo(ctx, [...coxa, ...canela], cor, C('outline'));
+  // Cortes do quadríceps e da panturrilha.
+  if (puxa < 0.6) {
+    ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.moveTo(cx - 13, 119); ctx.quadraticCurveTo(cx - 15, 129, jo[0] - 5, 136);
+    ctx.moveTo(cx - 4, 121); ctx.quadraticCurveTo(cx - 5, 130, jo[0] + 1, 137);
+    ctx.moveTo(pe[0] + 9, 144); ctx.quadraticCurveTo(pe[0] + 8, 152, pe[0] + 2, 154);
+    ctx.stroke();
+  }
   // Pé com garras apontando para a frente (esquerda).
   ctx.save();
   ctx.translate(pe[0] - 4, pe[1] + 2);
@@ -142,7 +154,7 @@ function fedor(ctx, s, forca) {
   ctx.restore();
 }
 
-/** Bunda de perfil com a bermuda rasgada; `abre` alarga o buraco. */
+/** Bunda de perfil, pelada e musculosa; `abre` alarga o buraco. */
 function traseiro(ctx, C, q) {
   const contorno = C('outline');
   const inc = q.estufa;
@@ -151,15 +163,15 @@ function traseiro(ctx, C, q) {
   ctx.rotate(q.tremeAng);
   ctx.scale((1 + inc * 0.2) * q.bola, (1 + inc * 0.14) * q.bola);
   ctx.translate(-(QUADRIL.x + 5), -107);
-  const calcao = () => { ctx.beginPath(); ctx.moveTo(77, 92); ctx.quadraticCurveTo(98, 82, 116, 88); ctx.quadraticCurveTo(132, 95, 129, 111); ctx.quadraticCurveTo(127, 128, 111, 129); ctx.lineTo(80, 129); ctx.quadraticCurveTo(70, 112, 77, 92); ctx.closePath(); };
-  calcao(); ctx.strokeStyle = contorno; ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = C('shorts'); ctx.fill();
-  ctx.save(); calcao(); ctx.clip();
-  ctx.fillStyle = C('stripe'); ctx.beginPath(); ctx.moveTo(90, 80); ctx.lineTo(97, 80); ctx.lineTo(95, 132); ctx.lineTo(88, 132); ctx.fill();
-  // Rasgo: pele, freada e o buraco enrugado.
   const { x, y } = BURACO;
-  ctx.beginPath();
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU, r = (i % 2 ? 13 : 18) * (1 + q.abre * 0.25); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 1.05); }
-  ctx.closePath(); ctx.fillStyle = C('body'); ctx.fill(); ctx.strokeStyle = contorno; ctx.lineWidth = 2; ctx.stroke();
+  const gluteo = () => { ctx.beginPath(); ctx.moveTo(77, 90); ctx.bezierCurveTo(88, 80, 110, 78, 122, 85); ctx.bezierCurveTo(139, 92, 140, 118, 126, 127); ctx.bezierCurveTo(114, 134, 92, 133, 82, 128); ctx.quadraticCurveTo(69, 112, 77, 90); ctx.closePath(); };
+  gluteo(); ctx.strokeStyle = contorno; ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = C('body'); ctx.fill();
+  ctx.save(); gluteo(); ctx.clip();
+  // Glúteo rasgado de treino: sombra embaixo e estrias saindo do buraco.
+  ctx.fillStyle = C('bodyShade'); ctx.beginPath(); ctx.moveTo(70, 134); ctx.quadraticCurveTo(100, 131, 132, 112); ctx.lineTo(140, 140); ctx.lineTo(70, 140); ctx.fill();
+  ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2.2; ctx.beginPath();
+  for (const d of [-11, -4, 3, 10]) { ctx.moveTo(x - 17 - 4 * q.abre, y + d * 0.7); ctx.quadraticCurveTo(x - 27, y + d * 1.1 - 2, x - 37 + Math.abs(d) * 0.6, y + d * 1.7); }
+  ctx.stroke();
   ctx.restore();
   const r = 3.2 + 10 * q.abre;
   ctx.fillStyle = '#6d4c2f'; elip(ctx, x + 1, y + r + 3, 3, 5); ctx.fill();
@@ -190,11 +202,11 @@ function perfil(ctx, C, q, s) {
     const barriga = [];
     for (let i = 6; i < am.length - 5; i++) {
       const dx = am[i + 1][0] - am[i - 1][0], dy = am[i + 1][1] - am[i - 1][1], L = Math.hypot(dx, dy) || 1;
-      barriga.push([am[i][0] + (dy / L) * am[i][2] * 0.5, am[i][1] - (dx / L) * am[i][2] * 0.5, am[i][2] * 0.46]);
+      barriga.push([am[i][0] + (dy / L) * am[i][2] * 0.6, am[i][1] - (dx / L) * am[i][2] * 0.6, am[i][2] * 0.37]);
     }
     tubo(ctx, barriga, C('cream'));
-    ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2;
-    for (let i = 5; i < barriga.length - 8; i += 5) { const [x, y, r] = barriga[i]; ctx.beginPath(); ctx.moveTo(x - r * 0.6, y); ctx.lineTo(x + r * 0.6, y); ctx.stroke(); }
+    musculos(ctx, C, am, barriga);
+    peito(ctx, C, am);
     // Cabeça na ponta, virada para onde a coluna aponta.
     if (w < 0.3) {
       const [a, b] = [am[am.length - 4], am[am.length - 1]];
@@ -214,17 +226,67 @@ function perfil(ctx, C, q, s) {
   }
   if (q.pernas < 1) perna(ctx, C, 86, q.pernas, C('nvPernas'));
   traseiro(ctx, C, q);
-  // Braço: no chão farejando; na porta, abre caminho puxando a nádega.
+  // Braço de fisiculturista: no chão farejando; na porta, abre caminho puxando a nádega.
   if (w < 0.85) {
-    const [ox, oy] = am[17];
+    const [ox, oy] = am[20];
     const p = clamp(q.coluna - 1);
-    const mx = lerp(ox - 6, 112, suave(p)), my = lerp(Math.min(158, oy + 62), 122, suave(p));
-    const ex = (ox + mx) / 2 + lerp(-12, -6, p), ey = (oy + my) / 2 + lerp(0, 14, p);
-    const k = 1 - 0.4 * w;
-    tubo(ctx, [...reta(ox, oy, 13 * k, ex, ey, 10 * k), ...reta(ex, ey, 10 * k, mx, my, 7 * k), [mx, my, 8.5 * k]], C('nvBracos'), contorno);
-    ctx.fillStyle = C('cream');
-    for (const g of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(mx + g - 2, my + 6 * k); ctx.lineTo(mx + g + 2, my + 6 * k); ctx.lineTo(mx + g, my + 12 * k); ctx.fill(); }
+    const mx = lerp(ox + 14, 108, suave(p)), my = lerp(Math.min(154, oy + 70), 124, suave(p));
+    const ex = (ox + mx) / 2 + lerp(-14, -6, p), ey = (oy + my) / 2 + lerp(2, 16, p);
+    braco(ctx, C, [ox, oy], [ex, ey], [mx, my], 1 - 0.4 * w);
   }
+}
+
+/** Dorsal, costelas do serrátil, peitoral e gominhos seguindo a curva da coluna. */
+function musculos(ctx, C, am, barriga) {
+  const lado = (i, f) => {
+    const dx = am[i + 1][0] - am[i - 1][0], dy = am[i + 1][1] - am[i - 1][1], L = Math.hypot(dx, dy) || 1;
+    return [am[i][0] + (dy / L) * am[i][2] * f, am[i][1] - (dx / L) * am[i][2] * f];
+  };
+  const risco = (pts) => { ctx.beginPath(); pts.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
+  ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2.4;
+  const faixa = (de, ate, f0, f1) => risco(Array.from({ length: ate - de + 1 }, (_, n) => lado(de + n, lerp(f0, f1, Math.sin((n / (ate - de)) * Math.PI)))));
+  faixa(6, 17, -0.15, -0.62); // borda da dorsal
+  faixa(9, 17, 0.05, -0.32);
+  faixa(24, 31, -0.2, -0.6); // trapézio
+  for (const i of [9, 11, 13]) risco([lado(i, 0.02), lado(i + 1, 0.24)]); // serrátil
+  ctx.lineWidth = 2;
+  for (let i = 1; i < barriga.length - 14; i += 4) risco([lado(i + 6, 0.32), lado(i + 6, 0.92)]); // gominhos
+  faixa(19, 26, 0.3, 0.42); // peitoral
+}
+
+/** Peitoral estufado saindo da linha do tronco, embaixo do braço. */
+function peito(ctx, C, am) {
+  const i = 21, dx = am[i + 1][0] - am[i - 1][0], dy = am[i + 1][1] - am[i - 1][1];
+  const L = Math.hypot(dx, dy) || 1, r = am[i][2];
+  ctx.save();
+  ctx.translate(am[i][0] + (dy / L) * r * 0.78, am[i][1] - (dx / L) * r * 0.78);
+  ctx.rotate(Math.atan2(dy, dx));
+  elip(ctx, 0, 0, r * 0.62, r * 0.42); ctx.strokeStyle = C('outline'); ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = C('body'); ctx.fill();
+  ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2;
+  for (const f of [-0.25, 0.05, 0.35]) { ctx.beginPath(); ctx.moveTo(r * f, -r * 0.3); ctx.lineTo(r * (f - 0.08), r * 0.1); ctx.stroke(); }
+  ctx.restore();
+}
+
+function braco(ctx, C, o, e, m, k) {
+  const contorno = C('outline'), cor = C('nvBracos');
+  const cima = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return [lerp(o[0], e[0], u), lerp(o[1], e[1], u), (u < 0.4 ? 22 - 14 * Math.abs(u - 0.12) ** 1.2 * 2 : 13 + 8 * Math.sin(((u - 0.4) / 0.6) * Math.PI)) * k]; });
+  const baixo = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return [lerp(e[0], m[0], u), lerp(e[1], m[1], u), (lerp(12, 8, u) + 7 * Math.sin(Math.min(1, u * 1.5) * Math.PI)) * k]; });
+  tubo(ctx, [...cima, ...baixo, [m[0], m[1], 10 * k]], cor, contorno);
+  // Sombra por baixo de cada massa, para o volume aparecer.
+  ctx.save(); ctx.globalAlpha *= 0.9;
+  tubo(ctx, [...cima.slice(5), ...baixo.slice(0, 10)].map(([x, y, r]) => [x + r * 0.45, y + r * 0.3, r * 0.5]), misturaCor(cor, '#000000', 0.16));
+  ctx.restore();
+  // Deltoide, bíceps/tríceps e antebraço, com veia saltada.
+  const a = Math.atan2(e[1] - o[1], e[0] - o[0]), b = Math.atan2(m[1] - e[1], m[0] - e[0]);
+  ctx.strokeStyle = C('muscle'); ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(o[0], o[1], 16 * k, a - 0.95, a + 0.95); ctx.stroke();
+  const L = Math.hypot(e[0] - o[0], e[1] - o[1]), M = Math.hypot(m[0] - e[0], m[1] - e[1]);
+  ctx.save(); ctx.translate(o[0], o[1]); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(L * 0.5, -3 * k); ctx.quadraticCurveTo(L * 0.78, 2 * k, L * 0.98, -5 * k); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(e[0], e[1]); ctx.rotate(b); ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(M * 0.15, 2 * k); ctx.quadraticCurveTo(M * 0.4, -5 * k, M * 0.75, 0); ctx.moveTo(M * 0.42, -2 * k); ctx.lineTo(M * 0.58, 5 * k); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = C('cream');
+  for (const g of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(m[0] + g - 2.4, m[1] + 7 * k); ctx.lineTo(m[0] + g + 2.4, m[1] + 7 * k); ctx.lineTo(m[0] + g, m[1] + 14 * k); ctx.fill(); }
 }
 
 /** Laço da pesquisa (3,2 s): fareja da frente até a porta, o cheiro bate, recua e volta. */
