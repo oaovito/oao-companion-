@@ -82,7 +82,7 @@ async function step(id, command, commandArgs, minutes = 10, check = null, stepEn
     if (/^JOJO_CONVERSATION_(REPORT|PREVIEW):/.test(line)) console.log(line);
   }
   if (id === 'e2e') for (const line of fs.readFileSync(log, 'utf8').split('\n')) {
-    if (/JOJO_(CRITICAL_EVIDENCE|DPI_EVIDENCE|STEAM_EVIDENCE):/.test(line)) console.log(line);
+    if (/JOJO_(CRITICAL_EVIDENCE|DPI_EVIDENCE|STEAM_EVIDENCE|TERMINAL_CI):/.test(line)) console.log(line);
   }
   if (id === 'installer') for (const line of fs.readFileSync(log, 'utf8').split('\n')) {
     if (/^JOJO_PACKAGED_STEAM:/.test(line)) console.log(line);

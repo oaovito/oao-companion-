@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { requireWindows } from '../../src/main/windows-only.js';
@@ -32,6 +33,24 @@ export async function launch({ userData = fs.mkdtempSync(path.join(os.tmpdir(), 
   win.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await sleep(1500);
   return { app, win, userData, errors };
+}
+
+// Na máquina do GitHub, o terminal do agente (hosted-compute-agent) às vezes toma a frente e o Windows
+// não deixa outro programa passar por cima. Minimizar essa janela devolve a frente para a seguinte, que
+// é a do teste. Só no Actions e só essa janela; a conferência do teste continua igual.
+const TIRAR_TERMINAL = `
+Add-Type -Namespace JoJo -Name Janela -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int c);'
+Get-Process WindowsTerminal -ErrorAction SilentlyContinue |
+  Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like '*hosted-compute-agent*' } |
+  ForEach-Object { [void][JoJo.Janela]::ShowWindowAsync($_.MainWindowHandle, 6); 'minimizado' }
+`;
+export function tirarTerminalDaFrente() {
+  if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true') return;
+  try {
+    const comando = Buffer.from(TIRAR_TERMINAL, 'utf16le').toString('base64');
+    const saida = execFileSync('powershell', ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', comando], { encoding: 'utf8', timeout: 15000, windowsHide: true });
+    console.log(`JOJO_TERMINAL_CI:${saida.trim() || 'ausente'}`);
+  } catch (e) { console.log(`JOJO_TERMINAL_CI:erro ${e.message.slice(0, 200)}`); }
 }
 
 export async function waitFor(app, fn, timeout = 8000) {

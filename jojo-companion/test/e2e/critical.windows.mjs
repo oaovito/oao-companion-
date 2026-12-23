@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { launch, quit, waitFor } from './feature-helpers.mjs';
+import { launch, quit, tirarTerminalDaFrente, waitFor } from './feature-helpers.mjs';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 test('correções Windows: três cenas pela Central, fullscreen real/saída, janelas próprias e recuperação de renderer/detector', { timeout: 150000 }, async () => {
   const { app, win, errors } = await launch();
@@ -70,6 +70,7 @@ test('Windows: fullscreen e Central com escala Electron 150%, geometria nativa e
   try {
     const scale = await app.evaluate(() => globalThis.__jojo.primaryScale()); assert.ok(scale >= 1.4);
     const target = await app.evaluate(() => globalThis.__jojo.makeClickTarget({ x: 0, y: 0, width: 400, height: 300 }, { fullscreen: true }));
+    tirarTerminalDaFrente();
     try { await waitFor(app, () => globalThis.__jojo.companion.fullscreenHidden); }
     catch (error) {
       // Diagnóstico: quais janelas do próprio app existem e qual tem o foco (a da frente pode não ser nossa).
