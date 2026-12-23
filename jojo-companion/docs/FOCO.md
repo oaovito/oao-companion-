@@ -53,13 +53,17 @@ mudança de opacidade.
 
 ## Rebolado no foco
 
+Desligado por padrão desde 23/12/2026 (pedido do João: no modo foco as animações adicionais ficam de fora, no
+geral). No foco só tocam as animações do próprio foco; rebolado, consolo semanal, memes, reações e as animações de
+pensar esperam. Com `reboladoFoco` ligado:
+
 De vez em quando (a partir do 2º minuto do bloco, chance de 20 % por minuto, no máximo
 um a cada 6 min) o JoJo rebola 3 s como no meme: estado `twerk`, animação `twerk`
 (refeita do GIF: modelo próprio de costas em 3/4, corpo em feijão que amassa até cobrir as
 pernas e estica de novo, 6 quadros de 40 ms, `stepFps` 25; canais `rebolando`, `rbSx`,
 `rbSy`, `rbDown`, `rbHead`) e volta ao foco sozinho. O modelo entra em
 tempo de execução por `src/core/rebolado.js` (o rig do personagem não muda).
-Configuração `reboladoFoco` (Movimento e mouse) tira só o do foco; no repouso ele
+Configuração `reboladoFoco` (Movimento e mouse) vale só para o foco; no repouso ele
 continua rebolando às vezes (5 % das escolhas autônomas, no máximo um a cada 20 min).
 Nunca no Modo Trabalho, tela cheia, modo de interação, pausa ou movimento reduzido.
 Testes: `test/unit/rebolado.test.js`.

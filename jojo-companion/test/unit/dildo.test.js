@@ -44,7 +44,7 @@ function started() {
   return e;
 }
 
-test('uma vez por semana, em momento sorteado; também no foco; Modo Trabalho espera; depois uma hora enfaixado', () => {
+test('uma vez por semana, em momento sorteado; foco e Modo Trabalho esperam; depois uma hora enfaixado', () => {
   const e = started();
   try {
     const c = e.companion;
@@ -55,7 +55,9 @@ test('uma vez por semana, em momento sorteado; também no foco; Modo Trabalho es
     assert.equal(c.checkWeeklyDildo(dom), false, 'Modo Trabalho: espera');
     c.endWork();
     c.startFocus(25, 'estudo');
-    assert.equal(c.checkWeeklyDildo(dom), true, 'no foco acontece');
+    assert.equal(c.checkWeeklyDildo(dom), false, 'foco: espera');
+    c._endFocus(false);
+    assert.equal(c.checkWeeklyDildo(dom), true, 'fora do foco acontece');
     assert.equal(c.behavior.state, 'dildo');
     assert.equal(c.checkWeeklyDildo(dom), false, 'só uma vez na semana');
     e.clock.advance(6600);

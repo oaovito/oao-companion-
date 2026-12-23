@@ -87,10 +87,9 @@ function started(settings = {}) {
   return e;
 }
 
-test('foco: rebola 3 s de vez em quando e volta ao foco sozinho', () => {
-  const e = started();
+test('foco com a opção ligada: rebola 3 s de vez em quando e volta ao foco sozinho', () => {
+  const e = started({ reboladoFoco: true });
   try {
-    assert.equal(e.store.get().reboladoFoco, true, 'ligado por padrão');
     e.companion.lastTwerkAt = -Infinity;
     e.companion.startFocus(25, 'estudo');
     e.companion.rng = () => 0.05;
@@ -110,8 +109,8 @@ test('foco: rebola 3 s de vez em quando e volta ao foco sozinho', () => {
   }
 });
 
-test('opção desligada: nada de rebolado no foco, mas no repouso continua liberado', () => {
-  const e = started({ reboladoFoco: false });
+test('padrão: nada de rebolado no foco, mas no repouso continua liberado', () => {
+  const e = started();
   try {
     e.companion.startFocus(25, 'treino');
     e.companion.rng = () => 0.05;
@@ -146,10 +145,12 @@ test('repouso no companion: depois de rebolar, espera um bom tempo antes de libe
   }
 });
 
-test('configuração: reboladoFoco é booleana, ligada por padrão e aparece em Movimento e mouse', () => {
-  assert.equal(DEFAULTS.reboladoFoco, true);
-  assert.equal(sanitize({ reboladoFoco: false }).settings.reboladoFoco, false);
-  assert.equal(sanitize({ reboladoFoco: 'sim' }).settings.reboladoFoco, true);
+test('configuração: reboladoFoco é booleana, desligada por padrão (também para quem já usava) e aparece em Movimento e mouse', () => {
+  assert.equal(DEFAULTS.reboladoFoco, false);
+  const version = DEFAULTS.version;
+  assert.equal(sanitize({ version, reboladoFoco: true }).settings.reboladoFoco, true, 'quem liga de novo continua ligado');
+  assert.equal(sanitize({ version, reboladoFoco: 'sim' }).settings.reboladoFoco, false);
+  assert.equal(sanitize({ version: 6, reboladoFoco: true }).settings.reboladoFoco, false, 'o ligado de antes sai na migração');
   const html = fs.readFileSync(new URL('../../src/renderer/settings/index.html', import.meta.url), 'utf8');
   const mov = html.slice(html.indexOf('Movimento e mouse'), html.indexOf('</fieldset>', html.indexOf('Movimento e mouse')));
   assert.match(mov, /name="reboladoFoco"/);

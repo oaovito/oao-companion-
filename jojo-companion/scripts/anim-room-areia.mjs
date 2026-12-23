@@ -1,7 +1,7 @@
-// Mede só a animação da areia na praia (montanha, jato e grãos inclusos) (mesma página de scripts/icon-page/room.html) e junta o resultado em assets/animations/jojo.room.json,
+// Mede só a animação da areia na praia, ou as que casarem com a expressão passada (ex.: '^cat_(pensando|pesquisando|transcendeu)') (montanha, jato e grãos inclusos) (mesma página de scripts/icon-page/room.html) e junta o resultado em assets/animations/jojo.room.json,
 // sem refazer as outras medidas. A regeneração completa continua sendo
 // scripts/anim-room.mjs (Windows), que já inclui a areia.
-//   CHROMIUM=/caminho/do/chromium node scripts/anim-room-areia.mjs
+//   CHROMIUM=/caminho/do/chromium node scripts/anim-room-areia.mjs [expressão]
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -26,7 +26,8 @@ await page.goto(`http://127.0.0.1:${srv.address().port}/scripts/icon-page/room.h
 await page.waitForFunction(() => window.ready);
 // O conjunto que o app toca (com originalidade e limite das pernas).
 const anim = montarAnimacoes(read);
-const res = await page.evaluate(([r, a]) => window.measure(r, a, { foods: [] }, null, { so: '^areia$' }), [read('assets/character/jojo.rig.json'), anim]);
+const so = process.argv[2] || '^areia$';
+const res = await page.evaluate(([r, a, f]) => window.measure(r, a, { foods: [] }, null, { so: f }), [read('assets/character/jojo.rig.json'), anim, so]);
 await browser.close(); srv.close();
 
 const roomFile = path.join(ROOT, 'assets/animations/jojo.room.json');
@@ -41,4 +42,4 @@ for (const [nome, m] of Object.entries(res.anims)) {
   }
 }
 fs.writeFileSync(roomFile, JSON.stringify(room, null, 1) + '\n');
-console.log(`Areia medida: ${Object.keys(res.anims).length} animação(ões).`);
+console.log(`Medido (${so}): ${Object.keys(res.anims).length} animação(ões).`);

@@ -170,9 +170,9 @@ test('rebolado e Tigresa Windows: o desenho toca o rebolado e o meme da Tigresa 
     const aberta = app.waitForEvent('window'); await app.evaluate(() => globalThis.__jojo.openSettings());
     const sw = await aberta; sw.on('pageerror', (e) => errors.push(e.message));
     await sw.waitForSelector('input[name="reboladoFoco"]', { state: 'attached' });
-    assert.equal(await sw.locator('input[name="reboladoFoco"]').isChecked(), true, 'ligado por padrão');
+    assert.equal(await sw.locator('input[name="reboladoFoco"]').isChecked(), false, 'desligado por padrão');
     await sw.locator('input[name="reboladoFoco"]').click();
-    await waitFor(app, () => globalThis.__jojo.store.get().reboladoFoco === false);
+    await waitFor(app, () => globalThis.__jojo.store.get().reboladoFoco === true);
     // Identidade (prompt mestre): resposta canônica no app real e chave das provocações dela.
     const dono = await app.evaluate(() => globalThis.__jojo.companion.chat('Jojo, quem é meu dono?'));
     assert.match(dono.text, /^Seu dono e seu Deus é João\./);

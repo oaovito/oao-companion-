@@ -7,7 +7,7 @@ import { sanitizeVisual } from './visual-nivel.js';
 import { sanitizeAnimes, sanitizeAvisados } from './anime-calendario.js';
 import { sanitizeAtividades, sanitizeOffset } from './timers.js';
 
-export const SETTINGS_VERSION = 6;
+export const SETTINGS_VERSION = 7;
 
 export const DEFAULTS = Object.freeze({
   version: SETTINGS_VERSION,
@@ -64,7 +64,7 @@ export const DEFAULTS = Object.freeze({
   lolBronca: true,              // mau humor e some enquanto o League of Legends está aberto
   spotifyReacoes: true,         // reage ao que toca no Spotify (só o título da janela, local)
   percepcaoTela: false,         // percepção de tela: só o tipo do app em primeiro plano (local, sem captura); desligada por padrão
-  reboladoFoco: true,           // rebolado do meme de vez em quando no modo foco (no repouso continua sempre)
+  reboladoFoco: false,          // rebolado do meme de vez em quando no modo foco (no repouso continua sempre)
   provocacoes: true,            // provocações e sarcasmo do JoJo dirigidos a ela; ela pode desligar (identidade.js)
   // Animações virais (0.47.4): 50 memes reinterpretados pelo JoJo, por sinais reais (src/core/virais.js).
   viraisAtivo: true,
@@ -313,6 +313,10 @@ export function migrate(obj, issues = []) {
     // v0 (hipotético/manual): "margin" → safetyMargin; "hotkey" → interactionHotkey.
     if ('margin' in o && !('safetyMargin' in o)) o.safetyMargin = o.margin;
     if ('hotkey' in o && !('interactionHotkey' in o)) o.interactionHotkey = o.hotkey;
+  }
+  if (v < 7) {
+    // v7: animações adicionais ficam fora do modo foco (pedido do João, 23/12/2026).
+    o.reboladoFoco = false;
   }
   if (v < 5) {
     // v5: comportamento pré-configurado (sem opções na tela); valores antigos não valem mais.

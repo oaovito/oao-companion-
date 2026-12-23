@@ -1,4 +1,4 @@
-// Conversa: resposta demorando mostra "…" (pensando) e some quando a resposta chega.
+// Conversa: resposta demorando mostra os três pontos na cabeça (ou "…") e some quando a resposta chega.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEnv } from './helpers.js';
@@ -7,10 +7,11 @@ const flush = async () => {
   for (let k = 0; k < 8; k++) await Promise.resolve();
 };
 
-test('resposta lenta: balão de pensamento "…" enquanto espera', async () => {
+test('resposta lenta no modo foco: balão de pensamento "…" enquanto espera', async () => {
   const e = makeEnv();
   e.companion.start();
   e.clock.advance(2000);
+  e.companion.startFocus(25, 'estudo');
   let release;
   e.companion.dialogue = {
     reply: () => new Promise((r) => (release = r)),

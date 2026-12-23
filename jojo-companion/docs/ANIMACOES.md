@@ -417,3 +417,17 @@ Frequência: comum (peso 10), rara (2.5), easter egg (0.35). Para mudar a frequ�
 | constancia | 4 | Um pouco todo dia vale mais que muito um dia só. |
 
 Desligadas por contradizer a regra de o JoJo ser contra dormir: .
+
+## Animações de pensar (23/12/2026)
+
+`src/core/pensar.js` (quadros-chave, canais `pn*`) e `src/renderer/shared/pensar-desenho.js` (pontos, trilha, espiral,
+redemoinho e luz, desenhados só enquanto os canais estão ligados):
+
+- `pensando`: três pontos na cabeça, em laço até a resposta chegar.
+- `pesquisando`: fareja a trilha em volta de si mesmo, em laço enquanto a pesquisa na internet dura.
+- `transcendeu`: entra no próprio umbigo e volta iluminado; a resposta sai aos 2,7 s com "Transcendi.". Só quando a
+  pesquisa achou algo; erro, nada encontrado e saúde pessoal respondem direto.
+
+Na conversa, `Companion._pensarNaConversa` segura a animação e `_pararDePensar` a solta. No foco elas não tocam (fica o
+balão "…"). Espaço da janela: `node scripts/anim-room-areia.mjs '^cat_(pensando|pesquisando|transcendeu)(~|$)'`.
+Testes: `test/unit/pensar.test.js`.

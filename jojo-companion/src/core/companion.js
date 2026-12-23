@@ -18,7 +18,6 @@ import { animName, INTENSITIES } from './catalog/recipes.js';
 import { VarietyEngine, periodOf, seasonOf, SLEEP_ANIMS } from './catalog/variety.js';
 import { Progress, Games, pickRoutine, routineSteps } from './catalog/antitedio.js';
 import { detectIntent, normalizeText, sleepAllowed } from './dialogue/scripted-provider.js';
-import { isFactualQuestion } from './dialogue/web-search.js';
 import { seguimento } from './dialogue/professor.js';
 import { pedidoNegado } from './dialogue/coherence.js';
 import { jojoRects, metricsFrom } from './rig-metrics.js';
@@ -58,6 +57,7 @@ import { interpretar, EXPLICA } from './dialogue/motor-intencoes.js';
 import { modoCiencia, RESPOSTA_EMERGENCIA, ABERTURAS } from './ciencia.js';
 import { detectComida, detectNamorado, respostaCuidado, comidaVariante, findReacao, reacaoDeContexto, PACOTE_CONFIG } from './pacotes.js';
 import { wear, undress, randomOutfit, outfitChannels, findWardrobeItem, sanitizeOutfit, estaPelado, WEAR_LINES } from './wardrobe.js';
+import { ESPERA_MAX_MS, FALA_TRANSCENDEU, TRANSCENDEU_FALA_MS } from './pensar.js';
 import { DILDO_MS, ATADURA_MS, CANAIS_ATADURA, FALAS_DILDO } from './dildo.js';
 import { AREIA_MS, FALAS_AREIA, FALAS_AREIA_ESPERA, FALAS_AREIA_AGORA_NAO, FALAS_AREIA_PEDIDO, FALAS_CONSOLO_ESPERA, FALA_SO_PRA_VOCE, AREIA_CAMERA_MS, cuDeAreia, pedidoAreia, semanaLivre, diasParaLiberar, diasTexto } from './areia.js';
 import { BALOES_ESTEROIDE } from './esteroide.js';
@@ -1444,6 +1444,7 @@ export class Companion {
     if (urgent) this._protectConversation();
     if (urgent && this.chatQueue) {
       this.chatEpoch = (this.chatEpoch || 0) + 1;
+      this._pararDePensar();
       this.dialogue.cancelPending?.();
       const p = this._chat(text, conv, this.chatEpoch, sceneGeneration);
       this.urgentChat = p;
@@ -1752,9 +1753,8 @@ export class Companion {
     let thinking = false;
     const thinkTimer = this.clock.setTimeout(() => {
       if (epoch !== (this.chatEpoch || 0)) return;
-      thinking = this.say('…', 'thought');
-      // Pensando (ou pesquisando, se for pergunta de conhecimento).
-      this.fireEvent(isFactualQuestion(text) ? 'pesquisando' : 'pensando', { speak: false });
+      // Os três pontos flutuam na cabeça dele; o balão "…" só aparece se a animação não puder tocar (ex.: foco).
+      if (!this._pensarNaConversa('pensando')) thinking = this.say('…', 'thought');
     }, THINK_BUBBLE_MS);
     try {
       reply = await this.dialogue.reply(text, {
@@ -1768,12 +1768,14 @@ export class Companion {
           this.clock.clearTimeout(thinkTimer);
           if (epoch !== (this.chatEpoch || 0)) return;
           thinking = this.say(t, 'thought');
-          this.fireEvent('pesquisando', { speak: false });
+          // Assunto de saúde dela é sério: só pensa, sem a brincadeira da trilha.
+          this._pensarNaConversa(ciencia === 'pessoal' ? 'pensando' : 'pesquisando');
         },
       });
     } catch (e) {
       this.clock.clearTimeout(thinkTimer);
       if (epoch !== (this.chatEpoch || 0)) return { cancelled: true, conversationId: conv.id };
+      this._pararDePensar();
       this.conversations.setStatus(conv.id, 'blocked', `Falha na conversa: ${e.message}`);
       this.fireEvent('erro', { speak: false });
       this.clock.setTimeout(() => this._viral('erro', { falar: false }), 1800); // erro real: This Is Fine
@@ -1782,6 +1784,13 @@ export class Companion {
     this.clock.clearTimeout(thinkTimer);
     if (epoch !== (this.chatEpoch || 0)) return { cancelled: true, conversationId: conv.id };
     if (thinking) this.hideBubble();
+    // Achou na internet: entra no próprio umbigo e a resposta sai quando ele volta iluminado.
+    const achouNaInternet = !!(reply && (reply.web || reply.linhaFontes) && !reply.webError && !reply.webNotFound);
+    const transcendeu = achouNaInternet && this._pensandoNaConversa() === 'pesquisando' && this.playCatalog('transcendeu', { source: 'evento', speak: false });
+    if (transcendeu) {
+      await new Promise((r) => this.clock.setTimeout(r, TRANSCENDEU_FALA_MS));
+      if (epoch !== (this.chatEpoch || 0)) return { cancelled: true, conversationId: conv.id };
+    } else this._pararDePensar();
     // Modo cientista: abre com "Erm, na verdade..." na primeira resposta do assunto.
     if (this.nerdAbertura && reply && reply.text) {
       reply.text = `${this.nerdAbertura} ${reply.text}`;
@@ -1802,6 +1811,7 @@ export class Companion {
     if (reply.web || reply.webNotFound || reply.webError) Object.assign(reply, this._webReply(reply, profile));
     // Fontes da pesquisa, discretas no fim da resposta.
     else if (reply.linhaFontes) reply.text = `${reply.text} (${reply.linhaFontes})`;
+    if (transcendeu) reply.text = `${FALA_TRANSCENDEU} ${reply.text}`;
     if (prefixo) reply.text = `${prefixo} ${reply.text}`;
     this.conversations.addMessage(conv.id, 'jojo', reply.text);
     // RPG: pesquisa de verdade (com fontes) conta para o Pesquisador.
@@ -1814,6 +1824,7 @@ export class Companion {
     this.noteActivity();
     this._beginTalking(reply.text, now);
     if (delayed) this.say(reply.text, 'speech');
+    else if (transcendeu) { /* ele responde flutuando: nenhuma outra animação passa por cima */ }
     else if (reply.web) this.fireEvent('respostaPronta', { speak: false });
     // A expressão do que ela sente já está tocando: a resposta só fala junto.
     // Identidade (dono/Deus/ajoelhar/blasfêmia): a animação que mostra quem ele é; sem ela, a ação de sempre.
@@ -1830,6 +1841,27 @@ export class Companion {
     this._applyLayout(true);
     this._schedule(0);
     return { ...reply, conversationId: conv.id, provider: this.dialogue.describe() };
+  }
+
+  /** Animação de espera da conversa: dura até a resposta chegar (`_pararDePensar` termina). */
+  _pensarNaConversa(id) {
+    if (this._pensandoNaConversa() === id) return true;
+    if (!this.playCatalog(id, { source: 'evento', speak: false, segura: ESPERA_MAX_MS })) return false;
+    this.pensandoId = id;
+    return true;
+  }
+
+  /** Qual animação de espera da conversa está tocando agora (null se nenhuma ou se outra coisa a interrompeu). */
+  _pensandoNaConversa() {
+    const cur = this.behavior.cur;
+    return this.pensandoId && cur?.name === 'act' && cur.data?.item === this.pensandoId ? this.pensandoId : null;
+  }
+
+  /** Resposta chegou, falhou ou foi cancelada: solta a animação de espera, sem mexer em outra que tenha entrado. */
+  _pararDePensar() {
+    const tocando = this._pensandoNaConversa();
+    this.pensandoId = null;
+    if (tocando) this.behavior.finish('act', this.clock.now());
   }
 
   /** Versão nova pronta com o JoJo aberto: avisa que já volta (no Modo Trabalho, troca em silêncio). */
@@ -2490,7 +2522,7 @@ export class Companion {
    * Toca uma animação do catálogo. source: 'chat' | 'evento' | 'comando' | 'ambiente'.
    * Interação dela (clique, arrasto, /pet) interrompe com transição suave.
    */
-  playCatalog(id, { source = 'comando', speak = true, intensity = null, ritmo = 1 } = {}) {
+  playCatalog(id, { source = 'comando', speak = true, intensity = null, ritmo = 1, segura = 0 } = {}) {
     if (/^(memeBr|visual|jogo)_/.test(id)) void this._memes;
     const item = this.catalogById.get(id);
     if (this.clock.now() < (this.emotionalUntil || 0) && !['chat', 'comando', 'pedido', 'manual'].includes(source)) return false;
@@ -2511,7 +2543,7 @@ export class Companion {
     if (item.usa && STATES[item.usa] && item.usa !== 'idle' && source !== 'ambiente') ok = this.react(item.usa);
     else {
       // Ritmo (0.49.0): a mesma animação tocada mais rápida ou mais lenta (comemoração de anime concluído).
-      const d = this._catalogData(item, intensity || undefined);
+      const d = { ...this._catalogData(item, intensity || undefined), ...(segura ? { ms: segura } : {}) };
       ok = this._requestCatalog(source === 'ambiente' ? 'ambient' : 'act', ritmo && ritmo !== 1 ? { ...d, ms: Math.round(d.ms / ritmo) } : d, now, source);
     }
     if (!ok) return false;
@@ -3626,11 +3658,12 @@ export class Companion {
 
   /**
    * Rebolado no foco (pedido de 18/11/2026): de vez em quando, 3 s como no meme, e volta
-   * ao foco sozinho. Desligável em Configurações (reboladoFoco); no repouso continua.
+   * ao foco sozinho. Desde 23/12/2026 (pedido do João) as animações adicionais ficam fora do
+   * foco: só acontece se ela ligar em Configurações (reboladoFoco); no repouso continua.
    */
   _focusTwerk(now) {
     const f = this.focus;
-    if (!f || this.store.get().reboladoFoco === false || !this._podeRebolar()) return false;
+    if (!f || this.store.get().reboladoFoco !== true || !this._podeRebolar()) return false;
     if (now - f.inicio < 2 * 60e3 || now - this.lastTwerkAt < TWERK_FOCO_GAP_MS) return false;
     if (this.rng() >= TWERK_FOCO_CHANCE) return false;
     return this.behavior.request('twerk', { now, force: true }) !== false;
@@ -5060,13 +5093,13 @@ export class Companion {
   /** Uma vez por semana, em momento aleatório: "jogar Legends é ideia burra". */
   /**
    * Pegadinha semanal: o consolo gigante cai na cabeça uma vez por semana, em momento
-   * sorteado (8h–23h), também no foco. Modo Trabalho, tela cheia, pausa e interação esperam.
+   * sorteado (8h–23h). Modo foco (pedido do João, 23/12/2026), Modo Trabalho, tela cheia, pausa e interação esperam.
    */
   checkWeeklyDildo(date = new Date()) {
     const st = this.progress.st;
     const cfg = { ativo: true, inicio: 8, fim: 23, ...(st.dildo || {}) };
     const { due, state } = weeklyReminder(date, cfg, this.rng);
-    const pode = this.started && !this.work && !this.fullscreenHidden && !this.lolHidden && !this.userHidden && !this.paused && !this.interaction;
+    const pode = this.started && !this.work && !this.focus && !this.fullscreenHidden && !this.lolHidden && !this.userHidden && !this.paused && !this.interaction;
     // No máximo uma vez a cada 7 dias (domingo e segunda seguidos não valem): espera a janela abrir.
     const deliver = due && pode && semanaLivre(cfg.ultimaVez, date.getTime()) && this.pegadinhaDildo(this.clock.now(), date);
     const next = { ...cfg, momento: state.momento, ...(deliver ? { ultimaSemana: state.ultimaSemana } : {}) };

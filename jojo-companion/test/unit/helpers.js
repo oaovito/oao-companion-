@@ -181,5 +181,12 @@ export async function chatAdv(e, text, conversationId = null) {
     e.clock.advance(300);
     for (let k = 0; k < 6; k++) await Promise.resolve();
   }
+  // Resposta achada na internet: sai no meio da animação, uns segundos depois.
+  let pronta = false;
+  p.then(() => { pronta = true; }, () => { pronta = true; });
+  for (let i = 0; i < 40 && !pronta; i++) {
+    e.clock.advance(300);
+    for (let k = 0; k < 12; k++) await Promise.resolve();
+  }
   return p;
 }

@@ -2,6 +2,7 @@
 // Dance, Horny Jail, o reflexo do Patrick Bateman) e o trecho em pixel art do Nyan Cat.
 // Só roda enquanto a animação toca; nada fica guardado depois.
 import { clonesDoViral, pixelDoViral } from '../../core/virais.js';
+import { desenharPensar, temPensar } from './pensar-desenho.js';
 
 // Areia na praia (src/core/areia.js): o desenho só é carregado quando a animação toca e a
 // simulação é solta assim que ela acaba (ou é interrompida).
@@ -71,8 +72,11 @@ export function desenharComVirais(rig, ctx, pose, sample, opts) {
     return;
   }
   if (areiaMod?.areiaEmUso()) areiaMod.liberarAreia();
+  const pensar = temPensar(pose);
+  if (pensar) desenharPensar(ctx, pose, opts, true);
   desenharClones(rig, ctx, pose, nome, t, opts, true);
   if (pixelDoViral(nome, t)) desenharPixelado(ctx, (o) => rig.draw(o, pose, opts));
   else rig.draw(ctx, pose, opts);
   desenharClones(rig, ctx, pose, nome, t, opts, false);
+  if (pensar) desenharPensar(ctx, pose, opts, false);
 }
